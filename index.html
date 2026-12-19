@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blocade 9×9 — Grandmaster AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #0f172a 0%, #090e1a 55%, #111827 100%);
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pawn-blue {
+            background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 55%, #1d4ed8 100%);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+        }
+        .pawn-red {
+            background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 55%, #991b1b 100%);
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+        }
+        .wall-piece {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
+        }
+        .wall-piece-blue {
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.45);
+        }
+        .wall-piece-red {
+            background: linear-gradient(135deg, #fb7185, #e11d48);
+            box-shadow: 0 2px 8px rgba(244, 63, 94, 0.45);
+        }
+        .history-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .history-scroll::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 999px;
+        }
+        .history-scroll::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 999px;
+        }
+        #boardGrid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            gap: 6px;
+        }
+        @media (max-width: 480px) {
+            #boardGrid {
+                gap: 4px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-red-600 flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16M6 4v16M12 4v16M18 4v16"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-none">
+                    BLOCADE <span class="text-blue-400">9×9</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 align-middle ml-1">GM EX PRO</span>
+                </h1>
+                <p class="text-xs text-slate-400 mt-0.5">Full-Board Scan • Iterative Deepening Alpha-Beta • Persistent Memory</p>
+            </div>
+        </div>
+
+        <button id="btnLoadChat" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-semibold text-xs sm:text-sm transition active:scale-95 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Lanjutkan Posisi Chat
+        </button>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="w-full max-w-6xl mx-auto px-4 py-3 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Kolom Papan (Kiri) -->
+        <section class="lg:col-span-7 flex flex-col items-center w-full">
+
+            <!-- Panel Pemain Merah (Atas) -->
+            <div class="w-full max-w-[520px] flex items-center justify-between bg-slate-800/90 backdrop-blur rounded-2xl px-4 py-2.5 shadow-lg border border-red-500/25 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-6 h-6 rounded-full pawn-red"></div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-sm text-white" id="redLabel">Merah (AI)</span>
+                            <span id="redTurnBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-500/30 rounded-md">Giliran</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Target: Baris 1 • Jarak: <span id="redDist" class="font-semibold text-red-400">8</span></p>
+                    </div>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase">Dinding: <span id="redWallsCount" class="text-red-400">10</span>/10</span>
+                    <div id="redWallsBar" class="flex gap-1 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- Evaluation Bar Real-time -->
+            <div class="w-full max-w-[520px] mb-2">
+                <div class="flex items-center justify-between text-[10px] font-semibold mb-1 px-1">
+                    <span class="text-blue-400">Biru</span>
+                    <span class="text-slate-300 font-mono" id="evalScoreText">Evaluasi: 0.0 (Seimbang)</span>
+                    <span class="text-red-400">Merah</span>
+                </div>
+                <div class="w-full h-2.5 bg-red-600/80 rounded-full overflow-hidden shadow-inner border border-slate-700 flex">
+                    <div id="evalBarBlue" class="h-full bg-gradient-to-r from-blue-600 to-blue-400 transition-all duration-500 ease-out" style="width: 50%;"></div>
+                </div>
+                <!-- Telemetri AI -->
+                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono mt-1.5 px-2 py-1 rounded-lg bg-slate-900/70 border border-slate-800">
+                    <span>Depth: <strong id="aiDepthText" class="text-amber-300">-</strong></span>
+                    <span>Node: <strong id="aiNodesText" class="text-emerald-400">0</strong></span>
+                    <span>TT Cache: <strong id="aiTTText" class="text-sky-400">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Area Papan + Koordinat -->
+            <div class="w-full max-w-[520px] bg-slate-800/85 backdrop-blur p-2.5 sm:p-4 rounded-2xl shadow-2xl border border-slate-700/80">
+                <div class="flex">
+                    <div class="flex flex-col justify-between pr-2 py-1 text-[11px] sm:text-xs font-bold text-slate-400 select-none w-5 items-center">
+                        <span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+                    </div>
+                    <div id="boardWrapper" class="relative flex-1 aspect-square select-none">
+                        <div id="boardGrid" class="w-full h-full"></div>
+                        <div id="wallLayer" class="absolute inset-0 pointer-events-none"></div>
+                        <div id="wallHitLayer" class="absolute inset-0 hidden"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-9 pl-7 pt-2 text-[11px] sm:text-xs font-bold text-slate-400 text-center select-none">
+                    <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span>
+                </div>
+            </div>
+
+            <!-- Panel Pemain Biru (Bawah) -->
+            <div class="w-full max-w-[520px] flex items-center justify-between bg-slate-800/90 backdrop-blur rounded-2xl px-4 py-2.5 shadow-lg border border-blue-500/25 mt-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-6 h-6 rounded-full pawn-blue"></div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-sm text-white" id="blueLabel">Biru (Kamu)</span>
+                            <span id="blueTurnBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-md">Giliran</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Target: Baris 9 • Jarak: <span id="blueDist" class="font-semibold text-blue-400">8</span></p>
+                    </div>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase">Dinding: <span id="blueWallsCount" class="text-blue-400">10</span>/10</span>
+                    <div id="blueWallsBar" class="flex gap-1 mt-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Panel Kontrol & Riwayat (Kanan) -->
+        <aside class="lg:col-span-5 w-full flex flex-col gap-4">
+
+            <!-- Status Permainan -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-slate-700">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Status Permainan</span>
+                    <span id="aiThinkingBadge" class="hidden text-xs font-semibold text-amber-400 animate-pulse">AI sedang berpikir...</span>
+                </div>
+                <div class="text-sm sm:text-base font-bold text-white bg-slate-900/75 rounded-xl p-3 border border-slate-700 flex items-center justify-between gap-2">
+                    <span id="statusText">Giliran Merah Jalan Pertama</span>
+                    <span id="lastMoveBadge" class="text-xs font-mono font-semibold px-2 py-1 rounded-lg bg-slate-700 text-slate-200 shrink-0">-</span>
+                </div>
+            </div>
+
+            <!-- Pilihan Aksi -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-slate-700">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Pilih Aksi</h2>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="modeMove" class="action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/20 text-blue-300 font-semibold text-xs transition active:scale-95">
+                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                        </svg>
+                        Gerak Pion
+                    </button>
+                    <button id="modeWallH" class="action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition active:scale-95">
+                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M4 12h16"/>
+                        </svg>
+                        Dinding (H)
+                    </button>
+                    <button id="modeWallV" class="action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition active:scale-95">
+                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M12 4v16"/>
+                        </svg>
+                        Dinding (V)
+                    </button>
+                </div>
+                <p id="actionHint" class="text-[11px] text-slate-400 mt-2.5">
+                    Klik petak bertanda hijau untuk menggerakkan pion.
+                </p>
+            </div>
+
+            <!-- Pengaturan Mode & Kesulitan -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-slate-700 space-y-3">
+                <div>
+                    <label for="gameModeSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Mode Permainan</label>
+                    <select id="gameModeSelect" class="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ai_red_first" selected>Lawan AI (Merah/AI jalan pertama)</option>
+                        <option value="ai_blue_first">Lawan AI (Biru/Kamu jalan pertama)</option>
+                        <option value="pvp">2 Pemain Lokal (Bergantian)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="aiDifficultySelect" class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Tingkat Kesulitan AI</label>
+                    <select id="aiDifficultySelect" class="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-medium text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="medium">Menengah (Alpha-Beta Depth 1-2)</option>
+                        <option value="gm_v2">Grandmaster v2 (Pro — ID + TT + Wall-Saving)</option>
+                        <option value="gm_full" selected>Grandmaster EX (Full-Board Scan 128 Dinding)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button id="btnUndo" class="py-2.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-sm transition active:scale-95 flex items-center justify-center gap-1.5 disabled:opacity-40">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                        </svg>
+                        Batalkan
+                    </button>
+                    <button id="btnReset" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition active:scale-95 flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Ulangi / Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Self-Play Training 1000x -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-amber-500/30 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        Self-Play Training Lab
+                    </h2>
+                    <span id="trainStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Siap</span>
+                </div>
+
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                    <div id="trainProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-300">
+                    <span>Game: <strong id="trainCountText" class="text-white">0</strong>/1000</span>
+                    <span>M: <strong id="trainRedWins" class="text-red-400">0</strong> | B: <strong id="trainBlueWins" class="text-blue-400">0</strong></span>
+                </div>
+
+                <div id="trainWeightsText" class="text-[10px] font-mono text-slate-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-700/70">
+                    Bobot: Dist 12.0 • Tempo 2.2 • Center 0.50 • Wall 1.00x
+                </div>
+
+                <div class="flex items-center justify-between text-[10px] font-mono text-emerald-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-emerald-500/20">
+                    <span>Memori Taktik Tersimpan:</span>
+                    <strong id="tacticalMemCount" class="text-white">0 / 20.000 pola</strong>
+                </div>
+
+                <button id="btnTrain1000" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+                    Latih AI (Self-Play 1000 Game)
+                </button>
+            </div>
+
+            <!-- Riwayat Langkah -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-slate-700 flex flex-col max-h-56">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Riwayat Langkah</h2>
+                    <span id="moveCountBadge" class="text-[11px] font-semibold text-slate-400">0 langkah</span>
+                </div>
+                <div id="historyList" class="history-scroll overflow-y-auto flex-1 space-y-1 pr-1 text-xs">
+                    <p class="text-slate-500 italic py-2 text-center">Belum ada langkah.</p>
+                </div>
+            </div>
+
+            <!-- Replay Permainan -->
+            <div class="bg-slate-800/90 backdrop-blur rounded-2xl p-4 shadow-lg border border-indigo-500/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Replay Permainan
+                    </h2>
+                    <span id="replayStepBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">0 / 0</span>
+                </div>
+
+                <input id="replaySlider" type="range" min="0" max="0" value="0" class="w-full accent-indigo-400 cursor-pointer disabled:opacity-40" disabled>
+
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button id="btnReplayStart" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition disabled:opacity-40" title="Langkah Awal" disabled>⏮</button>
+                    <button id="btnReplayPrev" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition disabled:opacity-40" title="Sebelumnya" disabled>◀</button>
+                    <button id="btnReplayPlay" class="py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition disabled:opacity-40" title="Putar / Jeda" disabled>Play</button>
+                    <button id="btnReplayNext" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition disabled:opacity-40" title="Berikutnya" disabled>▶</button>
+                    <button id="btnReplayEnd" class="py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition disabled:opacity-40" title="Langkah Akhir" disabled>⏭</button>
+                </div>
+
+                <div id="replayStatusText" class="text-[11px] text-slate-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-700/70 text-center">
+                    Belum ada rekaman langkah untuk diputar ulang.
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white border border-slate-600 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold opacity-0 pointer-events-none transition-all duration-300 z-50">
+        Pesan
+    </div>
+
+    <script>
+        const SIZE = 9;
+        const COLS = ['A','B','C','D','E','F','G','H','I'];
+
+        let state = {};
+        let historyStack = [];
+        let moveLog = [];
+        let actionMode = 'move'; // 'move' | 'H' | 'V'
+        let gameMode = 'ai_red_first';
+        let aiDifficulty = 'gm_full';
+        let isAIThinking = false;
+        let hoverWall = null;
+
+        let transpositionTable = new Map();
+        let tacticalMemory = new Map();
+        let liveGameTrace = [];
+        let replayFrames = []; // [{ state, label }]
+        let replayIndex = -1; // -1 = mode live
+        let replayTimer = null;
+        const STORAGE_KEY_MEMORY = 'blocade_gm_tactical_memory_v1';
+        const STORAGE_KEY_WEIGHTS = 'blocade_gm_ai_weights_v1';
+        const MAX_TACTICAL_MEMORY = 20000;
+        let aiWeights = { dist: 12.0, tempo: 2.2, center: 0.5, wallScale: 1.0 };
+        let isTraining = false;
+        let trainingStopRequested = false;
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2600);
+        }
+
+        function savePersistentMemory() {
+            try {
+                let entries = Array.from(tacticalMemory.entries());
+                if (entries.length > MAX_TACTICAL_MEMORY) {
+                    entries.sort((a, b) => b[1].wins - a[1].wins);
+                    entries = entries.slice(0, MAX_TACTICAL_MEMORY);
+                    tacticalMemory = new Map(entries);
+                }
+                localStorage.setItem(STORAGE_KEY_MEMORY, JSON.stringify(entries));
+                localStorage.setItem(STORAGE_KEY_WEIGHTS, JSON.stringify(aiWeights));
+            } catch (e) {}
+        }
+
+        function loadPersistentMemory() {
+            try {
+                const rawMem = localStorage.getItem(STORAGE_KEY_MEMORY);
+                if (rawMem) {
+                    const parsed = JSON.parse(rawMem);
+                    if (Array.isArray(parsed)) tacticalMemory = new Map(parsed);
+                }
+                const rawWeights = localStorage.getItem(STORAGE_KEY_WEIGHTS);
+                if (rawWeights) {
+                    const parsedW = JSON.parse(rawWeights);
+                    if (parsedW && typeof parsedW.dist === 'number') {
+                        aiWeights = { ...aiWeights, ...parsedW };
+                    }
+                }
+            } catch (e) {}
+            const memEl = document.getElementById('tacticalMemCount');
+            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+            const wEl = document.getElementById('trainWeightsText');
+            if (wEl) {
+                wEl.textContent = `Bobot: Dist ${aiWeights.dist.toFixed(1)} • Tempo ${aiWeights.tempo.toFixed(1)} • Center ${aiWeights.center.toFixed(2)} • Wall ${aiWeights.wallScale.toFixed(2)}x`;
+            }
+        }
+
+        function createInitialState() {
+            return {
+                blue: { r: 8, c: 4 },
+                red: { r: 0, c: 4 },
+                blueWalls: 10,
+                redWalls: 10,
+                walls: [], // {type: 'H'|'V', r: 0..7, c: 0..7, owner: 'blue'|'red'}
+                turn: gameMode === 'ai_blue_first' ? 'blue' : 'red',
+                winner: null
+            };
+        }
+
+        function cloneState(s) {
+            return {
+                blue: { r: s.blue.r, c: s.blue.c },
+                red: { r: s.red.r, c: s.red.c },
+                blueWalls: s.blueWalls,
+                redWalls: s.redWalls,
+                walls: s.walls.map(w => ({ ...w })),
+                turn: s.turn,
+                winner: s.winner
+            };
+        }
+
+        function getStateKey(s) {
+            const wKey = s.walls.map(w => `${w.type}${w.r}${w.c}`).sort().join(',');
+            return `${s.turn}|B${s.blue.r}${s.blue.c}|R${s.red.r}${s.red.c}|BW${s.blueWalls}|RW${s.redWalls}|${wKey}`;
+        }
+
+        function coordLabel(r, c) {
+            return `${COLS[c]}${9 - r}`;
+        }
+
+        function wallLabel(type, r, c) {
+            if (type === 'H') {
+                return `H ${COLS[c]}${9 - (r + 1)}-${COLS[c + 1]}${9 - (r + 1)}`;
+            }
+            return `V ${COLS[c]}${9 - (r + 1)}-${COLS[c]}${9 - r}`;
+        }
+
+        function isBlocked(r1, c1, r2, c2, walls) {
+            if (r2 < 0 || r2 >= SIZE || c2 < 0 || c2 >= SIZE) return true;
+            for (const w of walls) {
+                if (w.type === 'H') {
+                    // Antara baris w.r dan w.r+1 pada kolom w.c atau w.c+1
+                    if ((c1 === w.c || c1 === w.c + 1) && c1 === c2) {
+                        if ((r1 === w.r && r2 === w.r + 1) || (r1 === w.r + 1 && r2 === w.r)) return true;
+                    }
+                } else {
+                    // Antara kolom w.c dan w.c+1 pada baris w.r atau w.r+1
+                    if ((r1 === w.r || r1 === w.r + 1) && r1 === r2) {
+                        if ((c1 === w.c && c2 === w.c + 1) || (c1 === w.c + 1 && c2 === w.c)) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function getValidMoves(s, player) {
+            const me = s[player];
+            const opp = s[player === 'blue' ? 'red' : 'blue'];
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            const moves = [];
+
+            for (const [dr, dc] of dirs) {
+                const nr = me.r + dr;
+                const nc = me.c + dc;
+                if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) continue;
+                if (isBlocked(me.r, me.c, nr, nc, s.walls)) continue;
+
+                if (nr === opp.r && nc === opp.c) {
+                    // Coba lompat lurus
+                    const jr = opp.r + dr;
+                    const jc = opp.c + dc;
+                    if (jr >= 0 && jr < SIZE && jc >= 0 && jc < SIZE && !isBlocked(opp.r, opp.c, jr, jc, s.walls)) {
+                        moves.push({ r: jr, c: jc });
+                    } else {
+                        // Coba diagonal samping
+                        const sideDirs = dr !== 0 ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
+                        for (const [sr, sc] of sideDirs) {
+                            const dr2 = opp.r + sr;
+                            const dc2 = opp.c + sc;
+                            if (dr2 >= 0 && dr2 < SIZE && dc2 >= 0 && dc2 < SIZE && !isBlocked(opp.r, opp.c, dr2, dc2, s.walls)) {
+                                moves.push({ r: dr2, c: dc2 });
+                            }
+                        }
+                    }
+                } else {
+                    moves.push({ r: nr, c: nc });
+                }
+            }
+            return moves;
+        }
+
+        function bfsPath(start, targetRow, walls) {
+            const queue = [{ r: start.r, c: start.c, dist: 0 }];
+            const visited = new Uint8Array(SIZE * SIZE);
+            visited[start.r * SIZE + start.c] = 1;
+            const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            let head = 0;
+
+            while (head < queue.length) {
+                const cur = queue[head++];
+                if (cur.r === targetRow) return cur.dist;
+                for (const [dr, dc] of dirs) {
+                    const nr = cur.r + dr;
+                    const nc = cur.c + dc;
+                    if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) continue;
+                    const idx = nr * SIZE + nc;
+                    if (visited[idx]) continue;
+                    if (isBlocked(cur.r, cur.c, nr, nc, walls)) continue;
+                    visited[idx] = 1;
+                    queue.push({ r: nr, c: nc, dist: cur.dist + 1 });
+                }
+            }
+            return Infinity;
+        }
+
+        function isWallOverlap(type, r, c, walls) {
+            for (const w of walls) {
+                if (w.r === r && w.c === c) return true; // Tumpuk di titik persilangan yang sama
+                if (w.type === type) {
+                    if (type === 'H' && w.r === r && Math.abs(w.c - c) === 1) return true;
+                    if (type === 'V' && w.c === c && Math.abs(w.r - r) === 1) return true;
+                }
+            }
+            return false;
+        }
+
+        function isWallValid(s, type, r, c, player) {
+            if (r < 0 || r > 7 || c < 0 || c > 7) return false;
+            const remaining = player === 'blue' ? s.blueWalls : s.redWalls;
+            if (remaining <= 0) return false;
+            if (isWallOverlap(type, r, c, s.walls)) return false;
+
+            const testWalls = [...s.walls, { type, r, c, owner: player }];
+            if (bfsPath(s.blue, 0, testWalls) === Infinity) return false;
+            if (bfsPath(s.red, 8, testWalls) === Infinity) return false;
+            return true;
+        }
+
+        function applyActionToState(s, action) {
+            const ns = cloneState(s);
+            const p = ns.turn;
+            if (action.kind === 'move') {
+                ns[p] = { r: action.r, c: action.c };
+                if ((p === 'blue' && ns.blue.r === 0) || (p === 'red' && ns.red.r === 8)) {
+                    ns.winner = p;
+                }
+            } else {
+                ns.walls.push({ type: action.type, r: action.r, c: action.c, owner: p });
+                if (p === 'blue') ns.blueWalls--;
+                else ns.redWalls--;
+            }
+            if (!ns.winner) ns.turn = p === 'blue' ? 'red' : 'blue';
+            return ns;
+        }
+
+        function evaluateBoard(s, weights = aiWeights) {
+            if (s.winner === 'red') return 10000;
+            if (s.winner === 'blue') return -10000;
+
+            const blueDist = bfsPath(s.blue, 0, s.walls);
+            const redDist = bfsPath(s.red, 8, s.walls);
+            if (blueDist === Infinity || redDist === Infinity) return 0;
+
+            let score = (blueDist - redDist) * weights.dist;
+            // Bonus tempo untuk pemain yang sedang giliran
+            score += (s.turn === 'red' ? weights.tempo : -weights.tempo);
+            // Manajemen stok dinding (Wall-Saving)
+            const redWallVal = (1.6 + (10 - s.redWalls) * 0.14) * weights.wallScale;
+            const blueWallVal = (1.6 + (10 - s.blueWalls) * 0.14) * weights.wallScale;
+            score += (s.redWalls * redWallVal) - (s.blueWalls * blueWallVal);
+            // Penguasaan kolom tengah
+            score += (Math.abs(s.blue.c - 4) - Math.abs(s.red.c - 4)) * weights.center;
+            return score;
+        }
+
+        function generateCandidateActions(s, isRoot, mode) {
+            const p = s.turn;
+            const opp = p === 'blue' ? 'red' : 'blue';
+            const actions = [];
+
+            // 1. Semua langkah pion valid
+            const moves = getValidMoves(s, p);
+            for (const m of moves) {
+                actions.push({ kind: 'move', r: m.r, c: m.c, scoreHint: 0 });
+            }
+
+            const remaining = p === 'blue' ? s.blueWalls : s.redWalls;
+            if (remaining <= 0) return actions;
+
+            const curOppDist = bfsPath(s[opp], opp === 'blue' ? 0 : 8, s.walls);
+            const curMyDist = bfsPath(s[p], p === 'blue' ? 0 : 8, s.walls);
+            const wallCandidates = [];
+
+            const fullScan = isRoot && mode === 'gm_full';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (!fullScan) {
+                        const nearOpp = Math.abs(r - s[opp].r) <= 2 && Math.abs(c - s[opp].c) <= 2;
+                        const nearMe = Math.abs(r - s[p].r) <= 1 && Math.abs(c - s[p].c) <= 1;
+                        if (!nearOpp && !nearMe) continue;
+                    }
+                    for (const type of ['H', 'V']) {
+                        if (isWallOverlap(type, r, c, s.walls)) continue;
+                        const testWalls = [...s.walls, { type, r, c, owner: p }];
+                        const newOppDist = bfsPath(s[opp], opp === 'blue' ? 0 : 8, testWalls);
+                        if (newOppDist === Infinity) continue;
+                        const newMyDist = bfsPath(s[p], p === 'blue' ? 0 : 8, testWalls);
+                        if (newMyDist === Infinity) continue;
+
+                        const gain = (newOppDist - curOppDist) - (newMyDist - curMyDist);
+                        const urgentDefense = curOppDist <= 3 && newOppDist > curOppDist;
+                        if (gain > 0 || urgentDefense || (fullScan && newOppDist > curOppDist)) {
+                            wallCandidates.push({ kind: 'wall', type, r, c, scoreHint: gain * 10 + (urgentDefense ? 25 : 0) });
+                        }
+                    }
+                }
+            }
+
+            wallCandidates.sort((a, b) => b.scoreHint - a.scoreHint);
+            const limit = isRoot ? (mode === 'gm_full' ? 24 : 16) : 8;
+            return [...actions, ...wallCandidates.slice(0, limit)];
+        }
+
+        function computeBestAIMove(s, mode) {
+            const startTime = performance.now();
+            const timeBudget = mode === 'medium' ? 250 : mode === 'gm_full' ? 1800 : 1200;
+            const maxDepth = mode === 'medium' ? 2 : 4;
+            let nodes = 0;
+
+            // Cek Memori Taktik terlebih dahulu
+            const memHit = tacticalMemory.get(getStateKey(s));
+            if (memHit && memHit.action) {
+                const a = memHit.action;
+                if (a.kind === 'move') {
+                    const vm = getValidMoves(s, s.turn);
+                    if (vm.some(m => m.r === a.r && m.c === a.c)) {
+                        return { action: a, depth: 'MEM', nodes: 1 };
+                    }
+                } else if (isWallValid(s, a.type, a.r, a.c, s.turn)) {
+                    return { action: a, depth: 'MEM', nodes: 1 };
+                }
+            }
+
+            function alphaBeta(node, depth, alpha, beta, maximizing) {
+                nodes++;
+                if (depth === 0 || node.winner) return evaluateBoard(node);
+
+                const key = `${getStateKey(node)}|${depth}`;
+                const cached = transpositionTable.get(key);
+                if (cached !== undefined) return cached;
+
+                const actions = generateCandidateActions(node, false, mode);
+                let bestVal = maximizing ? -Infinity : Infinity;
+
+                for (const act of actions) {
+                    if (performance.now() - startTime > timeBudget) break;
+                    const child = applyActionToState(node, act);
+                    const val = alphaBeta(child, depth - 1, alpha, beta, !maximizing);
+                    if (maximizing) {
+                        if (val > bestVal) bestVal = val;
+                        if (val > alpha) alpha = val;
+                    } else {
+                        if (val < bestVal) bestVal = val;
+                        if (val < beta) beta = val;
+                    }
+                    if (beta <= alpha) break;
+                }
+
+                if (transpositionTable.size > 15000) transpositionTable.clear();
+                transpositionTable.set(key, bestVal);
+                return bestVal;
+            }
+
+            const rootActions = generateCandidateActions(s, true, mode);
+            let bestAction = rootActions[0];
+            let completedDepth = 0;
+            const maximizing = s.turn === 'red';
+
+            for (let depth = 1; depth <= maxDepth; depth++) {
+                if (performance.now() - startTime > timeBudget) break;
+                let curBestAct = bestAction;
+                let curBestVal = maximizing ? -Infinity : Infinity;
+
+                for (const act of rootActions) {
+                    if (performance.now() - startTime > timeBudget) break;
+                    const child = applyActionToState(s, act);
+                    const val = alphaBeta(child, depth - 1, -Infinity, Infinity, !maximizing);
+                    if (maximizing ? val > curBestVal : val < curBestVal) {
+                        curBestVal = val;
+                        curBestAct = act;
+                    }
+                }
+                if (curBestAct) bestAction = curBestAct;
+                completedDepth = depth;
+            }
+
+            return { action: bestAction, depth: completedDepth, nodes };
+        }
+
+        function recordLiveGameToMemory(winner) {
+            let learnedCount = 0;
+            for (const step of liveGameTrace) {
+                const isWinnerMove = step.player === winner;
+                const existing = tacticalMemory.get(step.key);
+                if (isWinnerMove) {
+                    if (existing) {
+                        existing.wins += 2;
+                        existing.plays += 1;
+                    } else {
+                        tacticalMemory.set(step.key, { action: step.action, wins: 2, plays: 1 });
+                    }
+                    learnedCount++;
+                } else if (existing && existing.plays) {
+                    existing.plays += 1;
+                }
+            }
+            const memEl = document.getElementById('tacticalMemCount');
+            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+            liveGameTrace = [];
+            savePersistentMemory();
+            return learnedCount;
+        }
+
+        function stopReplayTimer() {
+            if (replayTimer) {
+                clearInterval(replayTimer);
+                replayTimer = null;
+            }
+            const playBtn = document.getElementById('btnReplayPlay');
+            if (playBtn) playBtn.textContent = 'Play';
+        }
+
+        function updateReplayControls() {
+            const total = replayFrames.length > 0 ? replayFrames.length - 1 : 0;
+            const slider = document.getElementById('replaySlider');
+            const badge = document.getElementById('replayStepBadge');
+            const status = document.getElementById('replayStatusText');
+            const hasFrames = replayFrames.length > 1;
+            const currentIdx = replayIndex === -1 ? total : replayIndex;
+
+            slider.max = total;
+            slider.value = currentIdx;
+            slider.disabled = !hasFrames;
+            badge.textContent = `${currentIdx} / ${total}`;
+
+            document.getElementById('btnReplayStart').disabled = !hasFrames || currentIdx <= 0;
+            document.getElementById('btnReplayPrev').disabled = !hasFrames || currentIdx <= 0;
+            document.getElementById('btnReplayPlay').disabled = !hasFrames;
+            document.getElementById('btnReplayNext').disabled = !hasFrames || currentIdx >= total;
+            document.getElementById('btnReplayEnd').disabled = !hasFrames || currentIdx >= total;
+
+            if (!hasFrames) {
+                status.textContent = 'Belum ada rekaman langkah untuk diputar ulang.';
+            } else if (replayIndex === -1) {
+                status.textContent = 'Mode Live — Gunakan tombol atau slider untuk memutar replay.';
+            } else {
+                const frame = replayFrames[replayIndex];
+                status.textContent = `Replay #${replayIndex}: ${frame ? frame.label : 'Posisi Awal'}`;
+            }
+        }
+
+        function setReplayFrame(idx) {
+            if (replayFrames.length === 0) return;
+            const clamped = Math.max(0, Math.min(replayFrames.length - 1, idx));
+            replayIndex = clamped;
+            if (clamped === replayFrames.length - 1) {
+                stopReplayTimer();
+            }
+            updateReplayControls();
+            renderBoard();
+        }
+
+        function exitReplayMode() {
+            stopReplayTimer();
+            replayIndex = -1;
+            updateReplayControls();
+        }
+
+        function makeMove(r, c, isAI = false) {
+            if (state.winner) return;
+            exitReplayMode();
+            const player = state.turn;
+            if (!isAI) {
+                const vm = getValidMoves(state, player);
+                if (!vm.some(m => m.r === r && m.c === c)) return;
+            }
+
+            historyStack.push({ state: cloneState(state), log: [...moveLog] });
+            liveGameTrace.push({ key: getStateKey(state), player, action: { kind: 'move', r, c } });
+
+            state[player] = { r, c };
+            const label = coordLabel(r, c);
+            const fullText = `${player === 'blue' ? 'Biru' : 'Merah'} → ${label}`;
+            moveLog.push({ player, text: fullText });
+            replayFrames.push({ state: cloneState(state), label: fullText });
+            document.getElementById('lastMoveBadge').textContent = label;
+
+            if ((player === 'blue' && r === 0) || (player === 'red' && r === 8)) {
+                state.winner = player;
+                const learned = recordLiveGameToMemory(player);
+                showToast(`Permainan Selesai! ${player === 'blue' ? 'Biru' : 'Merah'} Menang! (+${learned} taktik disimpan)`);
+            } else {
+                state.turn = player === 'blue' ? 'red' : 'blue';
+            }
+
+            actionMode = 'move';
+            updateUI();
+            maybeTriggerAI();
+        }
+
+        function placeWall(type, r, c, isAI = false) {
+            if (state.winner) return;
+            exitReplayMode();
+            const player = state.turn;
+            if (!isWallValid(state, type, r, c, player)) {
+                if (!isAI) showToast('Posisi dinding tidak valid atau menutup semua jalur!');
+                return;
+            }
+
+            historyStack.push({ state: cloneState(state), log: [...moveLog] });
+            liveGameTrace.push({ key: getStateKey(state), player, action: { kind: 'wall', type, r, c } });
+
+            state.walls.push({ type, r, c, owner: player });
+            if (player === 'blue') state.blueWalls--;
+            else state.redWalls--;
+
+            const label = wallLabel(type, r, c);
+            const fullText = `${player === 'blue' ? 'Biru' : 'Merah'} pasang ${label}`;
+            moveLog.push({ player, text: fullText });
+            replayFrames.push({ state: cloneState(state), label: fullText });
+            document.getElementById('lastMoveBadge').textContent = label;
+
+            state.turn = player === 'blue' ? 'red' : 'blue';
+            actionMode = 'move';
+            hoverWall = null;
+            updateUI();
+            maybeTriggerAI();
+        }
+
+        function maybeTriggerAI() {
+            if (state.winner || gameMode === 'pvp') return;
+            const aiPlayer = gameMode === 'ai_red_first' ? 'red' : 'blue';
+            if (state.turn !== aiPlayer) return;
+
+            isAIThinking = true;
+            document.getElementById('aiThinkingBadge').classList.remove('hidden');
+            updateUI();
+
+            setTimeout(() => {
+                const res = computeBestAIMove(state, aiDifficulty);
+                document.getElementById('aiDepthText').textContent = res.depth;
+                document.getElementById('aiNodesText').textContent = res.nodes.toLocaleString('id-ID');
+                document.getElementById('aiTTText').textContent = transpositionTable.size.toLocaleString('id-ID');
+
+                isAIThinking = false;
+                document.getElementById('aiThinkingBadge').classList.add('hidden');
+                if (res.action) {
+                    if (res.action.kind === 'move') makeMove(res.action.r, res.action.c, true);
+                    else placeWall(res.action.type, res.action.r, res.action.c, true);
+                }
+            }, 80);
+        }
+
+        function setActionMode(mode) {
+            actionMode = mode;
+            hoverWall = null;
+            const btns = {
+                move: document.getElementById('modeMove'),
+                H: document.getElementById('modeWallH'),
+                V: document.getElementById('modeWallV')
+            };
+            Object.entries(btns).forEach(([k, el]) => {
+                if (k === mode) {
+                    el.className = 'action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/20 text-blue-300 font-semibold text-xs transition active:scale-95';
+                } else {
+                    el.className = 'action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition active:scale-95';
+                }
+            });
+            const hint = document.getElementById('actionHint');
+            if (mode === 'move') hint.textContent = 'Klik petak bertanda hijau untuk menggerakkan pion.';
+            else if (mode === 'H') hint.textContent = 'Arahkan dan klik di antara baris untuk memasang dinding horizontal.';
+            else hint.textContent = 'Arahkan dan klik di antara kolom untuk memasang dinding vertikal.';
+            renderBoard();
+        }
+
+        function renderWallsBar(containerId, count, colorClass) {
+            const el = document.getElementById(containerId);
+            el.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const seg = document.createElement('div');
+                seg.className = `w-2 h-3 rounded-sm ${i < count ? colorClass : 'bg-slate-700'}`;
+                el.appendChild(seg);
+            }
+        }
+
+        function renderBoard() {
+            const grid = document.getElementById('boardGrid');
+            const wallLayer = document.getElementById('wallLayer');
+            const hitLayer = document.getElementById('wallHitLayer');
+            grid.innerHTML = '';
+            wallLayer.innerHTML = '';
+            hitLayer.innerHTML = '';
+
+            const viewState = (replayIndex !== -1 && replayFrames[replayIndex]) ? replayFrames[replayIndex].state : state;
+            const isReplayView = replayIndex !== -1;
+            const showMoves = !isReplayView && !state.winner && !isAIThinking && actionMode === 'move';
+            const validMoves = showMoves ? getValidMoves(viewState, viewState.turn) : [];
+
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const cell = document.createElement('div');
+                    const isBlueGoal = r === 0;
+                    const isRedGoal = r === 8;
+                    let baseBg = 'bg-slate-700/75 border border-slate-600/60';
+                    if (isBlueGoal) baseBg = 'bg-blue-950/60 border border-blue-500/30';
+                    if (isRedGoal) baseBg = 'bg-red-950/60 border border-red-500/30';
+
+                    const isMoveTarget = validMoves.some(m => m.r === r && m.c === c);
+                    cell.className = `relative rounded-lg flex items-center justify-center transition ${baseBg} ${isMoveTarget ? 'cursor-pointer ring-2 ring-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/35' : ''}`;
+
+                    if (isMoveTarget) {
+                        const dot = document.createElement('div');
+                        dot.className = 'w-3 h-3 rounded-full bg-emerald-400/90 shadow-lg shadow-emerald-400/40';
+                        cell.appendChild(dot);
+                        cell.addEventListener('click', () => makeMove(r, c, false));
+                    }
+
+                    if (viewState.blue.r === r && viewState.blue.c === c) {
+                        const pawn = document.createElement('div');
+                        pawn.className = 'w-[74%] h-[74%] rounded-full pawn-blue z-10';
+                        cell.appendChild(pawn);
+                    } else if (viewState.red.r === r && viewState.red.c === c) {
+                        const pawn = document.createElement('div');
+                        pawn.className = 'w-[74%] h-[74%] rounded-full pawn-red z-10';
+                        cell.appendChild(pawn);
+                    }
+
+                    grid.appendChild(cell);
+                }
+            }
+
+            // Render dinding yang terpasang
+            const allWalls = [...viewState.walls];
+            for (const w of allWalls) {
+                const div = document.createElement('div');
+                const cls = w.owner === 'blue' ? 'wall-piece-blue' : w.owner === 'red' ? 'wall-piece-red' : 'wall-piece';
+                div.className = `absolute rounded-full ${cls}`;
+                if (w.type === 'H') {
+                    div.style.left = `calc(${(w.c / 9) * 100}% + 1px)`;
+                    div.style.width = `calc(${(2 / 9) * 100}% - 2px)`;
+                    div.style.top = `calc(${((w.r + 1) / 9) * 100}% - 3px)`;
+                    div.style.height = '6px';
+                } else {
+                    div.style.top = `calc(${(w.r / 9) * 100}% + 1px)`;
+                    div.style.height = `calc(${(2 / 9) * 100}% - 2px)`;
+                    div.style.left = `calc(${((w.c + 1) / 9) * 100}% - 3px)`;
+                    div.style.width = '6px';
+                }
+                wallLayer.appendChild(div);
+            }
+
+            renderWallPreview();
+
+            // Layer hit area dinding saat mode H / V
+            if (!isReplayView && (actionMode === 'H' || actionMode === 'V') && !state.winner && !isAIThinking) {
+                hitLayer.classList.remove('hidden');
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        const slot = document.createElement('div');
+                        slot.className = 'absolute cursor-pointer z-20';
+                        slot.style.left = `calc(${((c + 1) / 9) * 100}% - 13px)`;
+                        slot.style.top = `calc(${((r + 1) / 9) * 100}% - 13px)`;
+                        slot.style.width = '26px';
+                        slot.style.height = '26px';
+                        slot.addEventListener('mouseenter', () => {
+                            hoverWall = { type: actionMode, r, c, valid: isWallValid(state, actionMode, r, c, state.turn) };
+                            renderWallPreview();
+                        });
+                        slot.addEventListener('mouseleave', () => {
+                            hoverWall = null;
+                            renderWallPreview();
+                        });
+                        slot.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            placeWall(actionMode, r, c, false);
+                        });
+                        hitLayer.appendChild(slot);
+                    }
+                }
+            } else {
+                hitLayer.classList.add('hidden');
+            }
+        }
+
+        function renderWallPreview() {
+            const wallLayer = document.getElementById('wallLayer');
+            const oldPreview = document.getElementById('wallPreviewEl');
+            if (oldPreview) oldPreview.remove();
+
+            if (!hoverWall || state.winner || isAIThinking) return;
+            const w = hoverWall;
+            const div = document.createElement('div');
+            div.id = 'wallPreviewEl';
+            div.className = `absolute rounded-full pointer-events-none ${w.valid ? 'bg-emerald-400/85 shadow-lg shadow-emerald-400/40' : 'bg-rose-500/75'}`;
+            if (w.type === 'H') {
+                div.style.left = `calc(${(w.c / 9) * 100}% + 1px)`;
+                div.style.width = `calc(${(2 / 9) * 100}% - 2px)`;
+                div.style.top = `calc(${((w.r + 1) / 9) * 100}% - 3px)`;
+                div.style.height = '6px';
+            } else {
+                div.style.top = `calc(${(w.r / 9) * 100}% + 1px)`;
+                div.style.height = `calc(${(2 / 9) * 100}% - 2px)`;
+                div.style.left = `calc(${((w.c + 1) / 9) * 100}% - 3px)`;
+                div.style.width = '6px';
+            }
+            wallLayer.appendChild(div);
+        }
+
+        function updateUI() {
+            const blueDist = bfsPath(state.blue, 0, state.walls);
+            const redDist = bfsPath(state.red, 8, state.walls);
+            document.getElementById('blueDist').textContent = blueDist === Infinity ? '∞' : blueDist;
+            document.getElementById('redDist').textContent = redDist === Infinity ? '∞' : redDist;
+            document.getElementById('blueWallsCount').textContent = state.blueWalls;
+            document.getElementById('redWallsCount').textContent = state.redWalls;
+            renderWallsBar('blueWallsBar', state.blueWalls, 'bg-blue-400');
+            renderWallsBar('redWallsBar', state.redWalls, 'bg-red-400');
+
+            document.getElementById('blueTurnBadge').classList.toggle('hidden', state.turn !== 'blue' || !!state.winner);
+            document.getElementById('redTurnBadge').classList.toggle('hidden', state.turn !== 'red' || !!state.winner);
+
+            const statusText = document.getElementById('statusText');
+            if (state.winner) {
+                statusText.textContent = `Pemenang: ${state.winner === 'blue' ? 'Biru 🎉' : 'Merah 🏆'}`;
+            } else {
+                statusText.textContent = `Giliran ${state.turn === 'blue' ? 'Biru' : 'Merah'}`;
+            }
+
+            // Evaluation bar
+            const ev = evaluateBoard(state);
+            const clamped = Math.max(-40, Math.min(40, ev));
+            const bluePct = Math.round(50 - (clamped / 40) * 45);
+            document.getElementById('evalBarBlue').style.width = `${bluePct}%`;
+            document.getElementById('evalScoreText').textContent = `Evaluasi: ${ev >= 0 ? '+' : ''}${(ev / 10).toFixed(1)} (${Math.abs(ev) < 3 ? 'Seimbang' : ev > 0 ? 'Unggul Merah' : 'Unggul Biru'})`;
+
+            // Riwayat
+            const list = document.getElementById('historyList');
+            document.getElementById('moveCountBadge').textContent = `${moveLog.length} langkah`;
+            if (moveLog.length === 0) {
+                list.innerHTML = '<p class="text-slate-500 italic py-2 text-center">Belum ada langkah.</p>';
+            } else {
+                list.innerHTML = moveLog.map((m, i) => `
+                    <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-700/60">
+                        <span class="text-slate-400 font-mono">#${i + 1}</span>
+                        <span class="${m.player === 'blue' ? 'text-blue-300' : 'text-red-300'} font-semibold">${m.text}</span>
+                    </div>
+                `).reverse().join('');
+            }
+
+            document.getElementById('btnUndo').disabled = historyStack.length === 0 || isAIThinking;
+
+            // Sinkronkan tombol mode
+            const btns = {
+                move: document.getElementById('modeMove'),
+                H: document.getElementById('modeWallH'),
+                V: document.getElementById('modeWallV')
+            };
+            Object.entries(btns).forEach(([k, el]) => {
+                el.className = k === actionMode
+                    ? 'action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-blue-500 bg-blue-500/20 text-blue-300 font-semibold text-xs transition active:scale-95'
+                    : 'action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition active:scale-95';
+            });
+
+            updateReplayControls();
+            renderBoard();
+        }
+
+        function resetGame() {
+            stopReplayTimer();
+            transpositionTable.clear();
+            liveGameTrace = [];
+            historyStack = [];
+            moveLog = [];
+            actionMode = 'move';
+            hoverWall = null;
+            isAIThinking = false;
+            state = createInitialState();
+            replayFrames = [{ state: cloneState(state), label: 'Posisi Awal' }];
+            replayIndex = -1;
+            document.getElementById('lastMoveBadge').textContent = '-';
+            document.getElementById('aiThinkingBadge').classList.add('hidden');
+            updateUI();
+            maybeTriggerAI();
+        }
+
+        function loadChatPosition() {
+            stopReplayTimer();
+            transpositionTable.clear();
+            liveGameTrace = [];
+            historyStack = [];
+            moveLog = [{ player: 'system', text: 'Memuat Posisi Chat: B E5, M E4 + 4 dinding' }];
+            actionMode = 'move';
+            isAIThinking = false;
+            state = {
+                blue: { r: 4, c: 4 }, // E5
+                red: { r: 5, c: 4 },  // E4
+                blueWalls: 10,
+                redWalls: 6,
+                walls: [
+                    { type: 'H', r: 2, c: 3, owner: 'red' }, // H D6-E6
+                    { type: 'H', r: 2, c: 5, owner: 'red' }, // H F6-G6
+                    { type: 'H', r: 2, c: 7, owner: 'red' }, // H H6-I6
+                    { type: 'V', r: 4, c: 4, owner: 'red' }  // V E4-E5
+                ],
+                turn: 'red',
+                winner: null
+            };
+            replayFrames = [{ state: cloneState(state), label: 'Posisi Chat (B E5, M E4 + 4 dinding)' }];
+            replayIndex = -1;
+            updateUI();
+            showToast('Posisi chat dimuat! Giliran Merah.');
+            maybeTriggerAI();
+        }
+
+        function updateTrainingUI(played, totalGames, redWins, blueWins, weights) {
+            document.getElementById('trainCountText').textContent = played;
+            document.getElementById('trainRedWins').textContent = redWins;
+            document.getElementById('trainBlueWins').textContent = blueWins;
+            document.getElementById('trainProgressBar').style.width = `${(played / totalGames) * 100}%`;
+            document.getElementById('trainWeightsText').textContent =
+                `Bobot: Dist ${weights.dist.toFixed(1)} • Tempo ${weights.tempo.toFixed(1)} • Center ${weights.center.toFixed(2)} • Wall ${weights.wallScale.toFixed(2)}x`;
+            document.getElementById('tacticalMemCount').textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+        }
+
+        function finishTrainingSession(played, totalGames, redWins, blueWins) {
+            isTraining = false;
+            trainingStopRequested = false;
+            transpositionTable.clear();
+            const btn = document.getElementById('btnTrain1000');
+            const badge = document.getElementById('trainStatusBadge');
+            if (btn) btn.textContent = 'Latih AI (Self-Play 1000 Game)';
+            if (badge) {
+                badge.textContent = played >= totalGames ? 'Selesai ✓' : 'Dihentikan';
+                badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+            }
+            savePersistentMemory();
+            updateTrainingUI(played, totalGames, redWins, blueWins, aiWeights);
+            updateUI();
+            showToast(`Latihan selesai (${played} game)! Bobot AI & memori taktik disimpan permanen.`);
+        }
+
+        function runSelfPlayTraining(totalGames = 1000) {
+            if (isTraining) {
+                trainingStopRequested = true;
+                return;
+            }
+            isTraining = true;
+            trainingStopRequested = false;
+            const btn = document.getElementById('btnTrain1000');
+            const badge = document.getElementById('trainStatusBadge');
+            btn.textContent = 'Hentikan Latihan';
+            badge.textContent = 'Melatih...';
+            badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 animate-pulse';
+
+            let played = 0;
+            let redWins = 0;
+            let blueWins = 0;
+
+            function stepBatch() {
+                if (trainingStopRequested || played >= totalGames) {
+                    finishTrainingSession(played, totalGames, redWins, blueWins);
+                    return;
+                }
+                const batchSize = 5;
+                for (let b = 0; b < batchSize && played < totalGames; b++) {
+                    let s = {
+                        blue: { r: 8, c: 4 },
+                        red: { r: 0, c: 4 },
+                        blueWalls: 10,
+                        redWalls: 10,
+                        walls: [],
+                        turn: played % 2 === 0 ? 'red' : 'blue',
+                        winner: null
+                    };
+                    const trace = [];
+                    const candWeights = {
+                        dist: Math.max(8, aiWeights.dist + (Math.random() - 0.5) * 1.2),
+                        tempo: Math.max(0.5, aiWeights.tempo + (Math.random() - 0.5) * 0.6),
+                        center: Math.max(0.1, aiWeights.center + (Math.random() - 0.5) * 0.2),
+                        wallScale: Math.max(0.5, aiWeights.wallScale + (Math.random() - 0.5) * 0.2)
+                    };
+
+                    let steps = 0;
+                    while (!s.winner && steps < 140) {
+                        const actions = generateCandidateActions(s, false, 'medium');
+                        if (actions.length === 0) break;
+                        const w = s.turn === 'red' ? candWeights : aiWeights;
+                        let bestAct = actions[0];
+                        let bestVal = s.turn === 'red' ? -Infinity : Infinity;
+                        for (const act of actions.slice(0, 10)) {
+                            const val = evaluateBoard(applyActionToState(s, act), w) + (Math.random() - 0.5) * 0.8;
+                            if (s.turn === 'red' ? val > bestVal : val < bestVal) {
+                                bestVal = val;
+                                bestAct = act;
+                            }
+                        }
+                        trace.push({ key: getStateKey(s), player: s.turn, action: bestAct });
+                        s = applyActionToState(s, bestAct);
+                        steps++;
+                    }
+
+                    // Jika mencapai batas langkah, tentukan pemenang dari jarak terdekat
+                    if (!s.winner) {
+                        const bd = bfsPath(s.blue, 0, s.walls);
+                        const rd = bfsPath(s.red, 8, s.walls);
+                        if (rd < bd) s.winner = 'red';
+                        else if (bd < rd) s.winner = 'blue';
+                    }
+
+                    played++;
+                    if (s.winner === 'red') {
+                        redWins++;
+                        aiWeights.dist = aiWeights.dist * 0.9 + candWeights.dist * 0.1;
+                        aiWeights.tempo = aiWeights.tempo * 0.9 + candWeights.tempo * 0.1;
+                        aiWeights.center = aiWeights.center * 0.9 + candWeights.center * 0.1;
+                        aiWeights.wallScale = aiWeights.wallScale * 0.9 + candWeights.wallScale * 0.1;
+                    } else if (s.winner === 'blue') {
+                        blueWins++;
+                    }
+                    if (s.winner) {
+                        for (const t of trace) {
+                            if (t.player === s.winner) {
+                                const ex = tacticalMemory.get(t.key);
+                                if (ex) { ex.wins += 1; ex.plays += 1; }
+                                else tacticalMemory.set(t.key, { action: t.action, wins: 1, plays: 1 });
+                            }
+                        }
+                    }
+                }
+                updateTrainingUI(played, totalGames, redWins, blueWins, aiWeights);
+                setTimeout(stepBatch, 16);
+            }
+            stepBatch();
+        }
+
+        // Event Listeners
+        document.getElementById('modeMove').addEventListener('click', () => setActionMode('move'));
+        document.getElementById('modeWallH').addEventListener('click', () => setActionMode('H'));
+        document.getElementById('modeWallV').addEventListener('click', () => setActionMode('V'));
+        document.getElementById('btnReset').addEventListener('click', resetGame);
+        document.getElementById('btnLoadChat').addEventListener('click', loadChatPosition);
+        document.getElementById('btnTrain1000').addEventListener('click', () => runSelfPlayTraining(1000));
+        document.getElementById('btnUndo').addEventListener('click', () => {
+            if (historyStack.length === 0 || isAIThinking) return;
+            exitReplayMode();
+            const prev = historyStack.pop();
+            state = prev.state;
+            moveLog = prev.log;
+            if (replayFrames.length > 1) replayFrames.pop();
+            actionMode = 'move';
+            updateUI();
+        });
+        document.getElementById('replaySlider').addEventListener('input', (e) => {
+            stopReplayTimer();
+            setReplayFrame(parseInt(e.target.value, 10));
+        });
+        document.getElementById('btnReplayStart').addEventListener('click', () => {
+            stopReplayTimer();
+            setReplayFrame(0);
+        });
+        document.getElementById('btnReplayPrev').addEventListener('click', () => {
+            stopReplayTimer();
+            const cur = replayIndex === -1 ? replayFrames.length - 1 : replayIndex;
+            setReplayFrame(cur - 1);
+        });
+        document.getElementById('btnReplayNext').addEventListener('click', () => {
+            stopReplayTimer();
+            const cur = replayIndex === -1 ? replayFrames.length - 1 : replayIndex;
+            setReplayFrame(cur + 1);
+        });
+        document.getElementById('btnReplayEnd').addEventListener('click', () => {
+            stopReplayTimer();
+            replayIndex = -1;
+            updateReplayControls();
+            renderBoard();
+        });
+        document.getElementById('btnReplayPlay').addEventListener('click', () => {
+            if (replayFrames.length <= 1) return;
+            if (replayTimer) {
+                stopReplayTimer();
+                return;
+            }
+            if (replayIndex === -1 || replayIndex >= replayFrames.length - 1) {
+                replayIndex = 0;
+            }
+            document.getElementById('btnReplayPlay').textContent = 'Pause';
+            setReplayFrame(replayIndex);
+            replayTimer = setInterval(() => {
+                if (replayIndex >= replayFrames.length - 1) {
+                    stopReplayTimer();
+                    return;
+                }
+                setReplayFrame(replayIndex + 1);
+            }, 650);
+        });
+        document.getElementById('gameModeSelect').addEventListener('change', (e) => {
+            gameMode = e.target.value;
+            resetGame();
+        });
+        document.getElementById('aiDifficultySelect').addEventListener('change', (e) => {
+            aiDifficulty = e.target.value;
+            showToast(`Tingkat AI diubah ke: ${e.target.options[e.target.selectedIndex].text}`);
+        });
+
+        window.onload = function() {
+            loadPersistentMemory();
+            resetGame();
+        };
+    </script>
+</body>
+</html>
