@@ -75,13 +75,6 @@
                 <p class="text-xs text-slate-400 mt-0.5">Full-Board Scan • Iterative Deepening Alpha-Beta • Persistent Memory</p>
             </div>
         </div>
-
-        <button id="btnLoadChat" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-semibold text-xs sm:text-sm transition active:scale-95 flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            Lanjutkan Posisi Chat
-        </button>
     </header>
 
     <!-- Konten Utama -->
@@ -135,7 +128,7 @@
                     <div id="boardWrapper" class="relative flex-1 aspect-square select-none">
                         <div id="boardGrid" class="w-full h-full"></div>
                         <div id="wallLayer" class="absolute inset-0 pointer-events-none"></div>
-                        <div id="wallHitLayer" class="absolute inset-0 hidden"></div>
+                        <div id="wallHitLayer" class="absolute inset-0 hidden pointer-events-none"></div>
                     </div>
                 </div>
                 <div class="grid grid-cols-9 pl-7 pt-2 text-[11px] sm:text-xs font-bold text-slate-400 text-center select-none">
@@ -185,7 +178,7 @@
                         <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
                         </svg>
-                        Gerak Pion
+                        Otomatis
                     </button>
                     <button id="modeWallH" class="action-btn flex flex-col items-center justify-center p-2.5 rounded-xl border-2 border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-700 font-semibold text-xs transition active:scale-95">
                         <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -201,7 +194,7 @@
                     </button>
                 </div>
                 <p id="actionHint" class="text-[11px] text-slate-400 mt-2.5">
-                    Klik petak bertanda hijau untuk menggerakkan pion.
+                    Klik petak hijau untuk gerak pion, atau langsung klik celah antar petak untuk pasang dinding!
                 </p>
             </div>
 
@@ -210,10 +203,50 @@
                 <div>
                     <label for="gameModeSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Mode Permainan</label>
                     <select id="gameModeSelect" class="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-medium text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="ai_red_first" selected>Lawan AI (Merah/AI jalan pertama)</option>
-                        <option value="ai_blue_first">Lawan AI (Biru/Kamu jalan pertama)</option>
+                        <option value="ai_red_first" selected>Lawan AI (Merah jalan pertama)</option>
+                        <option value="ai_blue_first">Lawan AI (Kamu jalan pertama)</option>
+                        <option value="ai_vs_ai">AI vs AI (Saling Belajar)</option>
                         <option value="pvp">2 Pemain Lokal (Bergantian)</option>
                     </select>
+                </div>
+
+                <!-- Pilihan AI (tampil saat mode Lawan AI) -->
+                <div id="aiOpponentContainer">
+                    <label for="aiOpponentSelect" class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1.5">Pilihan AI</label>
+                    <select id="aiOpponentSelect" class="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2 text-sm font-medium text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="alpha" selected>AI Alpha (Mengikuti Tingkat Kesulitan)</option>
+                        <option value="beta">AI Beta (Grandmaster v2 — Seimbang & Cepat)</option>
+                        <option value="omega">AI Omega (Grandmaster EX — Full-Board Scan)</option>
+                    </select>
+                </div>
+
+                <!-- Pilihan AI vs AI (Kiri/Merah vs Kanan/Biru) -->
+                <div id="aiVsAiSelectContainer" class="hidden grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="aiRedSelect" class="text-[11px] font-bold uppercase tracking-wider text-red-400 block mb-1">AI Kiri / Merah</label>
+                        <select id="aiRedSelect" class="w-full rounded-xl border border-red-500/40 bg-slate-900 px-2.5 py-2 text-xs font-medium text-red-200 focus:outline-none focus:ring-2 focus:ring-red-500">
+                            <option value="alpha" selected>AI Alpha</option>
+                            <option value="beta">AI Beta</option>
+                            <option value="omega">AI Omega</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="aiBlueSelect" class="text-[11px] font-bold uppercase tracking-wider text-blue-400 block mb-1">AI Kanan / Biru</label>
+                        <select id="aiBlueSelect" class="w-full rounded-xl border border-blue-500/40 bg-slate-900 px-2.5 py-2 text-xs font-medium text-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="alpha">AI Alpha</option>
+                            <option value="beta" selected>AI Beta</option>
+                            <option value="omega">AI Omega</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Kontrol Loop AI vs AI -->
+                <div id="aiLoopContainer" class="hidden flex items-center justify-between bg-slate-900/70 rounded-xl px-3 py-2.5 border border-indigo-500/30">
+                    <label for="aiLoopToggle" class="flex items-center gap-2 text-xs font-semibold text-indigo-300 cursor-pointer select-none">
+                        <input id="aiLoopToggle" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer">
+                        Ulangi terus (Loop) sampai dihentikan
+                    </label>
+                    <span id="aiLoopCountBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">Game #1</span>
                 </div>
 
                 <div>
@@ -268,11 +301,51 @@
 
                 <div class="flex items-center justify-between text-[10px] font-mono text-emerald-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-emerald-500/20">
                     <span>Memori Taktik Tersimpan:</span>
-                    <strong id="tacticalMemCount" class="text-white">0 / 20.000 pola</strong>
+                    <strong id="tacticalMemCount" class="text-white">0 pola (∞)</strong>
+                </div>
+                <div class="flex items-center justify-between text-[10px] font-mono text-rose-400 bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-rose-500/20">
+                    <span>Blunder Diblokir (Anti-Ulang):</span>
+                    <strong id="blunderMemCount" class="text-white">0 langkah</strong>
+                </div>
+
+                <!-- Menu AI vs AI Langsung (Headless / Tanpa Papan) -->
+                <div class="pt-2 border-t border-slate-700/80 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">AI vs AI Langsung (Tanpa Papan)</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="headlessRedSelect" class="w-full rounded-lg border border-red-500/40 bg-slate-900 px-2 py-1.5 text-[11px] font-medium text-red-200 focus:outline-none focus:ring-1 focus:ring-red-500">
+                            <option value="alpha" selected>Merah: AI Alpha</option>
+                            <option value="beta">Merah: AI Beta</option>
+                            <option value="omega">Merah: AI Omega</option>
+                        </select>
+                        <select id="headlessBlueSelect" class="w-full rounded-lg border border-blue-500/40 bg-slate-900 px-2 py-1.5 text-[11px] font-medium text-blue-200 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                            <option value="alpha">Biru: AI Alpha</option>
+                            <option value="beta" selected>Biru: AI Beta</option>
+                            <option value="omega">Biru: AI Omega</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-[10px] font-mono text-center">
+                        <div class="bg-slate-900/80 rounded-lg py-1.5 px-1 border border-slate-700/70">
+                            <div class="text-emerald-300 font-bold">Alpha</div>
+                            <div id="winCountAlpha" class="text-white text-xs font-extrabold">0</div>
+                        </div>
+                        <div class="bg-slate-900/80 rounded-lg py-1.5 px-1 border border-slate-700/70">
+                            <div class="text-sky-300 font-bold">Beta</div>
+                            <div id="winCountBeta" class="text-white text-xs font-extrabold">0</div>
+                        </div>
+                        <div class="bg-slate-900/80 rounded-lg py-1.5 px-1 border border-slate-700/70">
+                            <div class="text-amber-300 font-bold">Omega</div>
+                            <div id="winCountOmega" class="text-white text-xs font-extrabold">0</div>
+                        </div>
+                    </div>
                 </div>
 
                 <button id="btnTrain1000" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
                     Latih AI (Self-Play 1000 Game)
+                </button>
+                <button id="btnHeadlessTrain" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs transition active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20">
+                    Mulai Adu Cepat AI vs AI (Tanpa Papan)
                 </button>
             </div>
 
@@ -331,22 +404,32 @@
         let moveLog = [];
         let actionMode = 'move'; // 'move' | 'H' | 'V'
         let gameMode = 'ai_red_first';
+        let aiOpponent = 'alpha'; // 'alpha' | 'beta' | 'omega'
+        let aiRedType = 'alpha';
+        let aiBlueType = 'beta';
         let aiDifficulty = 'gm_full';
         let isAIThinking = false;
         let hoverWall = null;
 
         let transpositionTable = new Map();
         let tacticalMemory = new Map();
+        let blunderMemory = new Set(); // Daftar hitam langkah yang pernah membuat AI kalah: "stateKey|actionSig"
         let liveGameTrace = [];
         let replayFrames = []; // [{ state, label }]
         let replayIndex = -1; // -1 = mode live
         let replayTimer = null;
+        let positionCounts = new Map(); // Melacak pengulangan posisi papan (maks 10x)
+        const MAX_REPEAT_RULE = 10;
         const STORAGE_KEY_MEMORY = 'blocade_gm_tactical_memory_v1';
+        const STORAGE_KEY_BLUNDER = 'blocade_gm_blunder_memory_v1';
         const STORAGE_KEY_WEIGHTS = 'blocade_gm_ai_weights_v1';
-        const MAX_TACTICAL_MEMORY = 20000;
         let aiWeights = { dist: 12.0, tempo: 2.2, center: 0.5, wallScale: 1.0 };
         let isTraining = false;
         let trainingStopRequested = false;
+        let aiWinStats = { alpha: 0, beta: 0, omega: 0 };
+        let aiLoopEnabled = false;
+        let aiLoopCount = 1;
+        let aiLoopTimer = null;
 
         let toastTimer = null;
         function showToast(msg) {
@@ -364,15 +447,13 @@
 
         function savePersistentMemory() {
             try {
-                let entries = Array.from(tacticalMemory.entries());
-                if (entries.length > MAX_TACTICAL_MEMORY) {
-                    entries.sort((a, b) => b[1].wins - a[1].wins);
-                    entries = entries.slice(0, MAX_TACTICAL_MEMORY);
-                    tacticalMemory = new Map(entries);
-                }
+                const entries = Array.from(tacticalMemory.entries());
                 localStorage.setItem(STORAGE_KEY_MEMORY, JSON.stringify(entries));
+                localStorage.setItem(STORAGE_KEY_BLUNDER, JSON.stringify(Array.from(blunderMemory)));
                 localStorage.setItem(STORAGE_KEY_WEIGHTS, JSON.stringify(aiWeights));
-            } catch (e) {}
+            } catch (e) {
+                showToast('Kuota penyimpanan browser penuh! Pola tetap aktif di sesi ini.');
+            }
         }
 
         function loadPersistentMemory() {
@@ -381,6 +462,11 @@
                 if (rawMem) {
                     const parsed = JSON.parse(rawMem);
                     if (Array.isArray(parsed)) tacticalMemory = new Map(parsed);
+                }
+                const rawBlunder = localStorage.getItem(STORAGE_KEY_BLUNDER);
+                if (rawBlunder) {
+                    const parsedB = JSON.parse(rawBlunder);
+                    if (Array.isArray(parsedB)) blunderMemory = new Set(parsedB);
                 }
                 const rawWeights = localStorage.getItem(STORAGE_KEY_WEIGHTS);
                 if (rawWeights) {
@@ -391,7 +477,9 @@
                 }
             } catch (e) {}
             const memEl = document.getElementById('tacticalMemCount');
-            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} pola (∞)`;
+            const blEl = document.getElementById('blunderMemCount');
+            if (blEl) blEl.textContent = `${blunderMemory.size.toLocaleString('id-ID')} langkah`;
             const wEl = document.getElementById('trainWeightsText');
             if (wEl) {
                 wEl.textContent = `Bobot: Dist ${aiWeights.dist.toFixed(1)} • Tempo ${aiWeights.tempo.toFixed(1)} • Center ${aiWeights.center.toFixed(2)} • Wall ${aiWeights.wallScale.toFixed(2)}x`;
@@ -399,13 +487,14 @@
         }
 
         function createInitialState() {
+            const blueFirst = gameMode === 'ai_blue_first';
             return {
                 blue: { r: 8, c: 4 },
                 red: { r: 0, c: 4 },
                 blueWalls: 10,
                 redWalls: 10,
                 walls: [], // {type: 'H'|'V', r: 0..7, c: 0..7, owner: 'blue'|'red'}
-                turn: gameMode === 'ai_blue_first' ? 'blue' : 'red',
+                turn: blueFirst ? 'blue' : 'red',
                 winner: null
             };
         }
@@ -425,6 +514,14 @@
         function getStateKey(s) {
             const wKey = s.walls.map(w => `${w.type}${w.r}${w.c}`).sort().join(',');
             return `${s.turn}|B${s.blue.r}${s.blue.c}|R${s.red.r}${s.red.c}|BW${s.blueWalls}|RW${s.redWalls}|${wKey}`;
+        }
+
+        function getActionSignature(a) {
+            return a.kind === 'move' ? `M${a.r}${a.c}` : `W${a.type}${a.r}${a.c}`;
+        }
+
+        function isBlunderMove(s, action) {
+            return blunderMemory.has(`${getStateKey(s)}|${getActionSignature(action)}`);
         }
 
         function coordLabel(r, c) {
@@ -567,12 +664,22 @@
             let score = (blueDist - redDist) * weights.dist;
             // Bonus tempo untuk pemain yang sedang giliran
             score += (s.turn === 'red' ? weights.tempo : -weights.tempo);
-            // Manajemen stok dinding (Wall-Saving)
-            const redWallVal = (1.6 + (10 - s.redWalls) * 0.14) * weights.wallScale;
-            const blueWallVal = (1.6 + (10 - s.blueWalls) * 0.14) * weights.wallScale;
+            // Manajemen stok dinding (Wall-Saving) yang lebih agresif di momen penentuan
+            const endgameFactor = (blueDist <= 4 || redDist <= 4) ? 0.65 : 1.0;
+            const redWallVal = (1.1 + (10 - s.redWalls) * 0.1) * weights.wallScale * endgameFactor;
+            const blueWallVal = (1.1 + (10 - s.blueWalls) * 0.1) * weights.wallScale * endgameFactor;
             score += (s.redWalls * redWallVal) - (s.blueWalls * blueWallVal);
             // Penguasaan kolom tengah
             score += (Math.abs(s.blue.c - 4) - Math.abs(s.red.c - 4)) * weights.center;
+
+            // Kesadaran peluang diblokir (mobilitas/ruang gerak) vs peluang memblokir lawan (menjepit)
+            const redMob = getValidMoves(s, 'red').length;
+            const blueMob = getValidMoves(s, 'blue').length;
+            // Penalti jika ruang gerak sedikit saat lawan masih punya dinding
+            if (blueMob <= 1 && s.redWalls > 0) score += 2.2;
+            if (redMob <= 1 && s.blueWalls > 0) score -= 2.2;
+            score += (redMob - blueMob) * 0.55;
+
             return score;
         }
 
@@ -581,17 +688,26 @@
             const opp = p === 'blue' ? 'red' : 'blue';
             const actions = [];
 
-            // 1. Semua langkah pion valid
+            const curOppDist = bfsPath(s[opp], opp === 'blue' ? 0 : 8, s.walls);
+            const curMyDist = bfsPath(s[p], p === 'blue' ? 0 : 8, s.walls);
+            const oppWallsLeft = opp === 'blue' ? s.blueWalls : s.redWalls;
+
+            // 1. Semua langkah pion valid + Move Ordering (utamakan maju & hindari lorong mudah diblokir)
             const moves = getValidMoves(s, p);
             for (const m of moves) {
-                actions.push({ kind: 'move', r: m.r, c: m.c, scoreHint: 0 });
+                const newDist = bfsPath(m, p === 'blue' ? 0 : 8, s.walls);
+                const progress = curMyDist - newDist;
+                const nextMob = getValidMoves({ ...s, [p]: m }, p).length;
+                const antiBlockBonus = (oppWallsLeft > 0 && nextMob >= 3) ? 1.5 : (oppWallsLeft > 0 && nextMob <= 1 ? -2.0 : 0);
+                actions.push({ kind: 'move', r: m.r, c: m.c, scoreHint: progress * 15 + (m.c === 4 ? 2 : 0) + antiBlockBonus });
             }
+            actions.sort((a, b) => b.scoreHint - a.scoreHint);
 
             const remaining = p === 'blue' ? s.blueWalls : s.redWalls;
             if (remaining <= 0) return actions;
 
-            const curOppDist = bfsPath(s[opp], opp === 'blue' ? 0 : 8, s.walls);
-            const curMyDist = bfsPath(s[p], p === 'blue' ? 0 : 8, s.walls);
+            const oppRemaining = oppWallsLeft;
+            const allowTrapWalls = (curMyDist > curOppDist) || (oppRemaining <= 2);
             const wallCandidates = [];
 
             const fullScan = isRoot && mode === 'gm_full';
@@ -611,17 +727,52 @@
                         if (newMyDist === Infinity) continue;
 
                         const gain = (newOppDist - curOppDist) - (newMyDist - curMyDist);
-                        const urgentDefense = curOppDist <= 3 && newOppDist > curOppDist;
-                        if (gain > 0 || urgentDefense || (fullScan && newOppDist > curOppDist)) {
-                            wallCandidates.push({ kind: 'wall', type, r, c, scoreHint: gain * 10 + (urgentDefense ? 25 : 0) });
+                        const urgentDefense = curOppDist <= 4 && newOppDist > curOppDist;
+                        const oppMobAfter = getValidMoves({ ...s, walls: testWalls }, opp).length;
+                        const chokeBonus = (oppMobAfter <= 2 && newOppDist >= curOppDist) ? 4 : 0;
+                        const isTrap = allowTrapWalls && gain === 0 && (Math.abs(r - s[opp].r) <= 1 && Math.abs(c - s[opp].c) <= 1);
+
+                        // Taktik Anti-Double-Wall: jika lawan punya 2 dinding yang berdekatan & berpotensi menutup jalur,
+                        // beri prioritas tinggi pada dinding yang dipasang di tengah/di antara keduanya untuk memotong celah.
+                        let middleBlockBonus = 0;
+                        const oppWalls = s.walls.filter(w => w.owner === opp);
+                        if (oppWalls.length >= 2) {
+                            let nearOppWallCount = 0;
+                            let spansBetween = false;
+                            for (const ow of oppWalls) {
+                                const dr = Math.abs(r - ow.r);
+                                const dc = Math.abs(c - ow.c);
+                                if (dr <= 2 && dc <= 2) {
+                                    nearOppWallCount++;
+                                    // Cek apakah dinding kandidat memotong celah di antara dinding lawan (tegak lurus / tepat di tengah)
+                                    if (ow.type !== type && dr <= 1 && dc <= 1) {
+                                        spansBetween = true;
+                                    }
+                                }
+                            }
+                            if (nearOppWallCount >= 2) {
+                                middleBlockBonus = spansBetween ? 14 : 7;
+                            }
+                        }
+
+                        if (gain > 0 || urgentDefense || isTrap || chokeBonus > 0 || middleBlockBonus > 0 || (fullScan && newOppDist > curOppDist)) {
+                            wallCandidates.push({
+                                kind: 'wall',
+                                type,
+                                r,
+                                c,
+                                scoreHint: gain * 10 + (urgentDefense ? 28 : 0) + chokeBonus + (isTrap ? 3 : 0) + middleBlockBonus
+                            });
                         }
                     }
                 }
             }
 
             wallCandidates.sort((a, b) => b.scoreHint - a.scoreHint);
-            const limit = isRoot ? (mode === 'gm_full' ? 24 : 16) : 8;
-            return [...actions, ...wallCandidates.slice(0, limit)];
+            const limit = isRoot ? (mode === 'gm_full' ? 18 : 12) : 5;
+            const combined = [...actions, ...wallCandidates.slice(0, limit)];
+            combined.sort((a, b) => b.scoreHint - a.scoreHint);
+            return combined;
         }
 
         function computeBestAIMove(s, mode) {
@@ -630,17 +781,46 @@
             const maxDepth = mode === 'medium' ? 2 : 4;
             let nodes = 0;
 
-            // Cek Memori Taktik terlebih dahulu
+            // Cek Memori Taktik Terbaik (berdasarkan Win Rate & frekuensi menang)
             const memHit = tacticalMemory.get(getStateKey(s));
-            if (memHit && memHit.action) {
-                const a = memHit.action;
-                if (a.kind === 'move') {
-                    const vm = getValidMoves(s, s.turn);
-                    if (vm.some(m => m.r === a.r && m.c === a.c)) {
-                        return { action: a, depth: 'MEM', nodes: 1 };
+            if (memHit && memHit.action && !isBlunderMove(s, memHit.action)) {
+                const winRate = memHit.plays ? memHit.wins / memHit.plays : 1;
+                // Hanya gunakan memori jika terbukti kuat (winRate >= 0.6 atau menang >= 2x)
+                if (winRate >= 0.6 || memHit.wins >= 2) {
+                    const a = memHit.action;
+                    let validMem = false;
+                    if (a.kind === 'move') {
+                        const vm = getValidMoves(s, s.turn);
+                        validMem = vm.some(m => m.r === a.r && m.c === a.c);
+                    } else {
+                        validMem = isWallValid(s, a.type, a.r, a.c, s.turn);
                     }
-                } else if (isWallValid(s, a.type, a.r, a.c, s.turn)) {
-                    return { action: a, depth: 'MEM', nodes: 1 };
+                    if (validMem) {
+                        // Validasi anti-blunder 2-ply: pastikan langkah memori tidak kalah cepat dari lawan
+                        const testState = applyActionToState(s, a);
+                        const myDist = bfsPath(testState[s.turn], s.turn === 'blue' ? 0 : 8, testState.walls);
+                        const oppDist = bfsPath(testState[s.turn === 'blue' ? 'red' : 'blue'], s.turn === 'blue' ? 8 : 0, testState.walls);
+                        const oppMoves = getValidMoves(testState, testState.turn);
+                        const oppCanWinImmediately = oppMoves.some(m => (testState.turn === 'blue' && m.r === 0) || (testState.turn === 'red' && m.r === 8));
+                        if (testState.winner === s.turn || (!oppCanWinImmediately && myDist <= oppDist + 1)) {
+                            return { action: a, depth: `MEM ${(winRate * 100).toFixed(0)}%`, nodes: 1 };
+                        }
+                    }
+                }
+            }
+
+            // Cek Opening Book: di awal permainan, prioritaskan maju lurus ke tengah
+            // Beri ruang eksplorasi 35% secara simetris untuk Merah maupun Biru agar tidak kaku di 1 jalur
+            if (s.walls.length === 0 && mode !== 'medium') {
+                const p = s.turn;
+                const allowExplore = Math.random() < 0.35;
+                if (!allowExplore) {
+                    const targetR = p === 'blue' ? s[p].r - 1 : s[p].r + 1;
+                    const vm = getValidMoves(s, p);
+                    const centerAdvance = vm.find(m => m.r === targetR && m.c === 4);
+                    if (centerAdvance && Math.abs(s[p].r - (p === 'blue' ? 8 : 0)) < 2) {
+                        return { action: { kind: 'move', r: centerAdvance.r, c: centerAdvance.c }, depth: 'BOOK', nodes: 1 };
+                    }
                 }
             }
 
@@ -648,9 +828,16 @@
                 nodes++;
                 if (depth === 0 || node.winner) return evaluateBoard(node);
 
+                const origAlpha = alpha;
+                const origBeta = beta;
                 const key = `${getStateKey(node)}|${depth}`;
                 const cached = transpositionTable.get(key);
-                if (cached !== undefined) return cached;
+                if (cached !== undefined && typeof cached === 'object') {
+                    if (cached.flag === 'exact') return cached.val;
+                    if (cached.flag === 'lower' && cached.val > alpha) alpha = cached.val;
+                    else if (cached.flag === 'upper' && cached.val < beta) beta = cached.val;
+                    if (alpha >= beta) return cached.val;
+                }
 
                 const actions = generateCandidateActions(node, false, mode);
                 let bestVal = maximizing ? -Infinity : Infinity;
@@ -670,31 +857,131 @@
                 }
 
                 if (transpositionTable.size > 15000) transpositionTable.clear();
-                transpositionTable.set(key, bestVal);
+                let flag = 'exact';
+                if (bestVal <= origAlpha) flag = 'upper';
+                else if (bestVal >= origBeta) flag = 'lower';
+                transpositionTable.set(key, { val: bestVal, flag });
                 return bestVal;
             }
 
-            const rootActions = generateCandidateActions(s, true, mode);
+            const rootActionsRaw = generateCandidateActions(s, true, mode);
+            // 1. Jika ada langkah langsung menuju garis finis (menang instan), langsung eksekusi!
+            const winningMove = rootActionsRaw.find(a => {
+                if (a.kind !== 'move') return false;
+                return (s.turn === 'blue' && a.r === 0) || (s.turn === 'red' && a.r === 8);
+            });
+            if (winningMove) {
+                return { action: winningMove, depth: 'WIN!', nodes: 1 };
+            }
+
+            // Filter keluar langkah yang pernah membuat AI kalah di posisi ini (Anti-Ulang Kesalahan)
+            const safeRootActions = rootActionsRaw.filter(a => !isBlunderMove(s, a));
+            // Filter langkah yang berpotensi melanggar peraturan pengulangan posisi 10x
+            const noRepeatActions = (safeRootActions.length > 0 ? safeRootActions : rootActionsRaw).filter(a => {
+                const nextKey = getStateKey(applyActionToState(s, a));
+                return (positionCounts.get(nextKey) || 0) + 1 < MAX_REPEAT_RULE;
+            });
+            const rootActions = noRepeatActions.length > 0 ? noRepeatActions : (safeRootActions.length > 0 ? safeRootActions : rootActionsRaw);
             let bestAction = rootActions[0];
             let completedDepth = 0;
             const maximizing = s.turn === 'red';
+            let bestValFinal = maximizing ? -Infinity : Infinity;
+            let wallScores = [];
+
+            const curMyDistRoot = bfsPath(s[s.turn], s.turn === 'blue' ? 0 : 8, s.walls);
+            const curOppDistRoot = bfsPath(s[s.turn === 'blue' ? 'red' : 'blue'], s.turn === 'blue' ? 8 : 0, s.walls);
+            const isAhead = curMyDistRoot <= curOppDistRoot;
 
             for (let depth = 1; depth <= maxDepth; depth++) {
                 if (performance.now() - startTime > timeBudget) break;
                 let curBestAct = bestAction;
                 let curBestVal = maximizing ? -Infinity : Infinity;
+                const curWallScores = [];
 
                 for (const act of rootActions) {
                     if (performance.now() - startTime > timeBudget) break;
                     const child = applyActionToState(s, act);
-                    const val = alphaBeta(child, depth - 1, -Infinity, Infinity, !maximizing);
+                    let val = alphaBeta(child, depth - 1, -Infinity, Infinity, !maximizing);
+
+                    // Penalti kuat untuk mencegah maju-mundur / mengulang posisi
+                    const nextKey = getStateKey(child);
+                    const rep = positionCounts.get(nextKey) || 0;
+                    if (rep > 0) {
+                        val += maximizing ? -(rep * 8.0) : (rep * 8.0);
+                    }
+                    // Jika AI sedang unggul jarak, dorong agar fokus maju memperpendek jarak ke finis
+                    if (act.kind === 'move' && isAhead) {
+                        const nextDist = bfsPath(child[s.turn], s.turn === 'blue' ? 0 : 8, child.walls);
+                        if (nextDist < curMyDistRoot) {
+                            val += maximizing ? 3.5 : -3.5;
+                        } else if (nextDist > curMyDistRoot) {
+                            val += maximizing ? -4.5 : 4.5;
+                        }
+                    }
+
+                    if (act.kind === 'wall') {
+                        curWallScores.push({ act, val });
+                    }
                     if (maximizing ? val > curBestVal : val < curBestVal) {
                         curBestVal = val;
                         curBestAct = act;
                     }
                 }
-                if (curBestAct) bestAction = curBestAct;
-                completedDepth = depth;
+
+                if (performance.now() - startTime <= timeBudget || depth === 1) {
+                    bestAction = curBestAct;
+                    bestValFinal = curBestVal;
+                    completedDepth = depth;
+                    wallScores = curWallScores;
+                }
+            }
+
+            // Jika AI bingung (langkah terbaik berpotensi mengulang posisi >= 1x atau banyak kemungkinan terhalang papan),
+            // paksa AI untuk memblokir salah satu jalan lawan dengan dinding terbaik ATAU langsung melangkah maju
+            // ke petak yang belum pernah diulang agar tidak bolak-balik berkali-kali.
+            const myWallsLeft = s.turn === 'blue' ? s.blueWalls : s.redWalls;
+            const bestNextKey = bestAction ? getStateKey(applyActionToState(s, bestAction)) : '';
+            const repeatRisk = bestAction && bestAction.kind === 'move' && (positionCounts.get(bestNextKey) || 0) >= 1;
+            const closeScores = bestAction && bestAction.kind === 'move' && wallScores.length > 0 && (() => {
+                wallScores.sort((a, b) => maximizing ? b.val - a.val : a.val - b.val);
+                return Math.abs(wallScores[0].val - bestValFinal) <= 2.5;
+            })();
+
+            if (repeatRisk) {
+                const freshMoves = rootActions
+                    .filter(a => a.kind === 'move' && (positionCounts.get(getStateKey(applyActionToState(s, a))) || 0) === 0)
+                    .sort((a, b) => {
+                        const distA = bfsPath(applyActionToState(s, a)[s.turn], s.turn === 'blue' ? 0 : 8, s.walls);
+                        const distB = bfsPath(applyActionToState(s, b)[s.turn], s.turn === 'blue' ? 0 : 8, s.walls);
+                        return distA - distB;
+                    });
+                if (freshMoves.length > 0) {
+                    return { action: freshMoves[0], depth: `${completedDepth}M`, nodes };
+                }
+            }
+
+            // Jika ada 2 atau lebih jalan pion dengan jarak finis terpendek yang sama persis,
+            // langsung pilih salah satunya saja agar AI tidak ragu-ragu atau membuang waktu.
+            const moveCandidates = rootActions
+                .filter(a => a.kind === 'move')
+                .map(a => {
+                    const nextS = applyActionToState(s, a);
+                    const dist = bfsPath(nextS[s.turn], s.turn === 'blue' ? 0 : 8, s.walls);
+                    const rep = positionCounts.get(getStateKey(nextS)) || 0;
+                    return { act: a, dist, rep };
+                });
+            if (moveCandidates.length >= 2) {
+                const minDist = Math.min(...moveCandidates.map(m => m.dist));
+                const tiedMoves = moveCandidates.filter(m => m.dist === minDist && m.rep === 0);
+                if (tiedMoves.length >= 2 && (!bestAction || bestAction.kind === 'move')) {
+                    const picked = tiedMoves[Math.floor(Math.random() * tiedMoves.length)];
+                    return { action: picked.act, depth: `${completedDepth}S`, nodes };
+                }
+            }
+
+            if (myWallsLeft > 0 && wallScores.length > 0 && (repeatRisk || closeScores)) {
+                wallScores.sort((a, b) => maximizing ? b.val - a.val : a.val - b.val);
+                return { action: wallScores[0].act, depth: `${completedDepth}B`, nodes };
             }
 
             return { action: bestAction, depth: completedDepth, nodes };
@@ -702,6 +989,9 @@
 
         function recordLiveGameToMemory(winner) {
             let learnedCount = 0;
+            const isAIvsAI = gameMode === 'ai_vs_ai';
+            const aiPlayer = gameMode === 'ai_red_first' ? 'red' : gameMode === 'ai_blue_first' ? 'blue' : null;
+            const loser = winner === 'red' ? 'blue' : 'red';
             for (const step of liveGameTrace) {
                 const isWinnerMove = step.player === winner;
                 const existing = tacticalMemory.get(step.key);
@@ -713,12 +1003,33 @@
                         tacticalMemory.set(step.key, { action: step.action, wins: 2, plays: 1 });
                     }
                     learnedCount++;
-                } else if (existing && existing.plays) {
-                    existing.plays += 1;
+                } else {
+                    if (existing && existing.plays) {
+                        existing.plays += 1;
+                    }
+                    // Simpan blunder saat AI kalah melawan manusia ATAU saat salah satu AI kalah di mode AI vs AI
+                    if ((aiPlayer && step.player === aiPlayer) || (isAIvsAI && step.player === loser)) {
+                        blunderMemory.add(`${step.key}|${getActionSignature(step.action)}`);
+                    }
                 }
             }
+
+            // Di mode AI vs AI, otomatis ganti & mutasi bobot strategi untuk mencari strategi terbaik
+            if (isAIvsAI) {
+                aiWeights.dist = Math.max(8, Math.min(20, aiWeights.dist + (Math.random() - 0.5) * (winner === 'red' ? 0.6 : 1.4)));
+                aiWeights.tempo = Math.max(0.5, Math.min(5, aiWeights.tempo + (Math.random() - 0.5) * 0.5));
+                aiWeights.center = Math.max(0.1, Math.min(2.0, aiWeights.center + (Math.random() - 0.5) * 0.25));
+                aiWeights.wallScale = Math.max(0.5, Math.min(2.0, aiWeights.wallScale + (Math.random() - 0.5) * 0.25));
+                const wEl = document.getElementById('trainWeightsText');
+                if (wEl) {
+                    wEl.textContent = `Bobot: Dist ${aiWeights.dist.toFixed(1)} • Tempo ${aiWeights.tempo.toFixed(1)} • Center ${aiWeights.center.toFixed(2)} • Wall ${aiWeights.wallScale.toFixed(2)}x`;
+                }
+            }
+
             const memEl = document.getElementById('tacticalMemCount');
-            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+            if (memEl) memEl.textContent = `${tacticalMemory.size.toLocaleString('id-ID')} pola (∞)`;
+            const blEl = document.getElementById('blunderMemCount');
+            if (blEl) blEl.textContent = `${blunderMemory.size.toLocaleString('id-ID')} langkah`;
             liveGameTrace = [];
             savePersistentMemory();
             return learnedCount;
@@ -802,8 +1113,35 @@
                 state.winner = player;
                 const learned = recordLiveGameToMemory(player);
                 showToast(`Permainan Selesai! ${player === 'blue' ? 'Biru' : 'Merah'} Menang! (+${learned} taktik disimpan)`);
+                if (gameMode === 'ai_vs_ai' && aiLoopEnabled) {
+                    clearTimeout(aiLoopTimer);
+                    aiLoopTimer = setTimeout(() => {
+                        if (gameMode === 'ai_vs_ai' && aiLoopEnabled) {
+                            aiLoopCount++;
+                            resetGame(true);
+                        }
+                    }, 900);
+                }
             } else {
                 state.turn = player === 'blue' ? 'red' : 'blue';
+                const nextKey = getStateKey(state);
+                const repCount = (positionCounts.get(nextKey) || 0) + 1;
+                positionCounts.set(nextKey, repCount);
+                if (repCount >= MAX_REPEAT_RULE) {
+                    const winnerByRule = player === 'blue' ? 'red' : 'blue';
+                    state.winner = winnerByRule;
+                    const learned = recordLiveGameToMemory(winnerByRule);
+                    showToast(`Pelanggaran! Pengulangan langkah ${MAX_REPEAT_RULE}x. ${winnerByRule === 'blue' ? 'Biru' : 'Merah'} Menang! (+${learned} taktik)`);
+                    if (gameMode === 'ai_vs_ai' && aiLoopEnabled) {
+                        clearTimeout(aiLoopTimer);
+                        aiLoopTimer = setTimeout(() => {
+                            if (gameMode === 'ai_vs_ai' && aiLoopEnabled) {
+                                aiLoopCount++;
+                                resetGame(true);
+                            }
+                        }, 900);
+                    }
+                }
             }
 
             actionMode = 'move';
@@ -842,15 +1180,25 @@
 
         function maybeTriggerAI() {
             if (state.winner || gameMode === 'pvp') return;
-            const aiPlayer = gameMode === 'ai_red_first' ? 'red' : 'blue';
-            if (state.turn !== aiPlayer) return;
+            const isAIvsAI = gameMode === 'ai_vs_ai';
+            const isBlueFirstHuman = gameMode === 'ai_blue_first';
+            const aiPlayer = isBlueFirstHuman ? 'blue' : 'red';
+            if (!isAIvsAI && state.turn !== aiPlayer) return;
 
             isAIThinking = true;
             document.getElementById('aiThinkingBadge').classList.remove('hidden');
             updateUI();
 
             setTimeout(() => {
-                const res = computeBestAIMove(state, aiDifficulty);
+                // Tentukan profil kekuatan AI: Alpha (selected difficulty), Beta (gm_v2), Omega (gm_full)
+                let activeMode = aiDifficulty;
+                const getProfileMode = (t) => t === 'beta' ? 'gm_v2' : t === 'omega' ? 'gm_full' : aiDifficulty;
+                if (isAIvsAI) {
+                    activeMode = state.turn === 'red' ? getProfileMode(aiRedType) : getProfileMode(aiBlueType);
+                } else {
+                    activeMode = getProfileMode(aiOpponent);
+                }
+                const res = computeBestAIMove(state, activeMode);
                 document.getElementById('aiDepthText').textContent = res.depth;
                 document.getElementById('aiNodesText').textContent = res.nodes.toLocaleString('id-ID');
                 document.getElementById('aiTTText').textContent = transpositionTable.size.toLocaleString('id-ID');
@@ -861,7 +1209,7 @@
                     if (res.action.kind === 'move') makeMove(res.action.r, res.action.c, true);
                     else placeWall(res.action.type, res.action.r, res.action.c, true);
                 }
-            }, 80);
+            }, isAIvsAI ? 180 : 80);
         }
 
         function setActionMode(mode) {
@@ -880,7 +1228,7 @@
                 }
             });
             const hint = document.getElementById('actionHint');
-            if (mode === 'move') hint.textContent = 'Klik petak bertanda hijau untuk menggerakkan pion.';
+            if (mode === 'move') hint.textContent = 'Klik petak hijau untuk gerak pion, atau langsung klik celah antar petak untuk pasang dinding!';
             else if (mode === 'H') hint.textContent = 'Arahkan dan klik di antara baris untuk memasang dinding horizontal.';
             else hint.textContent = 'Arahkan dan klik di antara kolom untuk memasang dinding vertikal.';
             renderBoard();
@@ -964,30 +1312,79 @@
 
             renderWallPreview();
 
-            // Layer hit area dinding saat mode H / V
-            if (!isReplayView && (actionMode === 'H' || actionMode === 'V') && !state.winner && !isAIThinking) {
+            // Layer hit area dinding langsung aktif di atas papan (bisa klik langsung tanpa pilih menu!)
+            if (!isReplayView && !state.winner && !isAIThinking) {
                 hitLayer.classList.remove('hidden');
-                for (let r = 0; r < 8; r++) {
-                    for (let c = 0; c < 8; c++) {
-                        const slot = document.createElement('div');
-                        slot.className = 'absolute cursor-pointer z-20';
-                        slot.style.left = `calc(${((c + 1) / 9) * 100}% - 13px)`;
-                        slot.style.top = `calc(${((r + 1) / 9) * 100}% - 13px)`;
-                        slot.style.width = '26px';
-                        slot.style.height = '26px';
-                        slot.addEventListener('mouseenter', () => {
-                            hoverWall = { type: actionMode, r, c, valid: isWallValid(state, actionMode, r, c, state.turn) };
-                            renderWallPreview();
-                        });
-                        slot.addEventListener('mouseleave', () => {
-                            hoverWall = null;
-                            renderWallPreview();
-                        });
-                        slot.addEventListener('click', (e) => {
-                            e.stopPropagation();
-                            placeWall(actionMode, r, c, false);
-                        });
-                        hitLayer.appendChild(slot);
+                if (actionMode === 'H' || actionMode === 'V') {
+                    for (let r = 0; r < 8; r++) {
+                        for (let c = 0; c < 8; c++) {
+                            const slot = document.createElement('div');
+                            slot.className = 'absolute cursor-pointer z-20 pointer-events-auto';
+                            slot.style.left = `calc(${((c + 1) / 9) * 100}% - 13px)`;
+                            slot.style.top = `calc(${((r + 1) / 9) * 100}% - 13px)`;
+                            slot.style.width = '26px';
+                            slot.style.height = '26px';
+                            slot.addEventListener('mouseenter', () => {
+                                hoverWall = { type: actionMode, r, c, valid: isWallValid(state, actionMode, r, c, state.turn) };
+                                renderWallPreview();
+                            });
+                            slot.addEventListener('mouseleave', () => {
+                                hoverWall = null;
+                                renderWallPreview();
+                            });
+                            slot.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                placeWall(actionMode, r, c, false);
+                            });
+                            hitLayer.appendChild(slot);
+                        }
+                    }
+                } else {
+                    // Mode Otomatis: celah horizontal & vertikal bisa langsung diklik
+                    for (let r = 0; r < 8; r++) {
+                        for (let c = 0; c < 8; c++) {
+                            // Hit area Horizontal (di antara baris r dan r+1)
+                            const slotH = document.createElement('div');
+                            slotH.className = 'absolute cursor-pointer z-20 pointer-events-auto';
+                            slotH.style.left = `calc(${(c / 9) * 100}% + 10px)`;
+                            slotH.style.width = `calc(${(1 / 9) * 100}% - 20px)`;
+                            slotH.style.top = `calc(${((r + 1) / 9) * 100}% - 6px)`;
+                            slotH.style.height = '12px';
+                            slotH.addEventListener('mouseenter', () => {
+                                hoverWall = { type: 'H', r, c, valid: isWallValid(state, 'H', r, c, state.turn) };
+                                renderWallPreview();
+                            });
+                            slotH.addEventListener('mouseleave', () => {
+                                hoverWall = null;
+                                renderWallPreview();
+                            });
+                            slotH.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                placeWall('H', r, c, false);
+                            });
+                            hitLayer.appendChild(slotH);
+
+                            // Hit area Vertikal (di antara kolom c dan c+1)
+                            const slotV = document.createElement('div');
+                            slotV.className = 'absolute cursor-pointer z-20 pointer-events-auto';
+                            slotV.style.top = `calc(${(r / 9) * 100}% + 10px)`;
+                            slotV.style.height = `calc(${(1 / 9) * 100}% - 20px)`;
+                            slotV.style.left = `calc(${((c + 1) / 9) * 100}% - 6px)`;
+                            slotV.style.width = '12px';
+                            slotV.addEventListener('mouseenter', () => {
+                                hoverWall = { type: 'V', r, c, valid: isWallValid(state, 'V', r, c, state.turn) };
+                                renderWallPreview();
+                            });
+                            slotV.addEventListener('mouseleave', () => {
+                                hoverWall = null;
+                                renderWallPreview();
+                            });
+                            slotV.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                placeWall('V', r, c, false);
+                            });
+                            hitLayer.appendChild(slotV);
+                        }
                     }
                 }
             } else {
@@ -1022,6 +1419,11 @@
         function updateUI() {
             const blueDist = bfsPath(state.blue, 0, state.walls);
             const redDist = bfsPath(state.red, 8, state.walls);
+            const formatAIName = (t) => t === 'beta' ? 'AI Beta' : t === 'omega' ? 'AI Omega' : 'AI Alpha';
+            const aiName = formatAIName(aiOpponent);
+            const humanBlue = gameMode === 'ai_red_first';
+            document.getElementById('blueLabel').textContent = gameMode === 'ai_vs_ai' ? `Biru (${formatAIName(aiBlueType)})` : gameMode === 'pvp' ? 'Biru (P2)' : humanBlue ? 'Biru (Kamu)' : `Biru (${aiName})`;
+            document.getElementById('redLabel').textContent = gameMode === 'ai_vs_ai' ? `Merah (${formatAIName(aiRedType)})` : gameMode === 'pvp' ? 'Merah (P1)' : humanBlue ? `Merah (${aiName})` : 'Merah (Kamu)';
             document.getElementById('blueDist').textContent = blueDist === Infinity ? '∞' : blueDist;
             document.getElementById('redDist').textContent = redDist === Infinity ? '∞' : redDist;
             document.getElementById('blueWallsCount').textContent = state.blueWalls;
@@ -1078,50 +1480,32 @@
             renderBoard();
         }
 
-        function resetGame() {
+        function resetGame(keepLoopCount = false) {
+            clearTimeout(aiLoopTimer);
             stopReplayTimer();
             transpositionTable.clear();
+            positionCounts.clear();
             liveGameTrace = [];
             historyStack = [];
             moveLog = [];
             actionMode = 'move';
             hoverWall = null;
             isAIThinking = false;
+            if (!keepLoopCount) aiLoopCount = 1;
+            const loopContainer = document.getElementById('aiLoopContainer');
+            if (loopContainer) loopContainer.classList.toggle('hidden', gameMode !== 'ai_vs_ai');
+            const vsSelectContainer = document.getElementById('aiVsAiSelectContainer');
+            if (vsSelectContainer) vsSelectContainer.classList.toggle('hidden', gameMode !== 'ai_vs_ai');
+            const oppContainer = document.getElementById('aiOpponentContainer');
+            if (oppContainer) oppContainer.classList.toggle('hidden', gameMode !== 'ai_red_first' && gameMode !== 'ai_blue_first');
+            const loopBadge = document.getElementById('aiLoopCountBadge');
+            if (loopBadge) loopBadge.textContent = `Game #${aiLoopCount}`;
             state = createInitialState();
             replayFrames = [{ state: cloneState(state), label: 'Posisi Awal' }];
             replayIndex = -1;
             document.getElementById('lastMoveBadge').textContent = '-';
             document.getElementById('aiThinkingBadge').classList.add('hidden');
             updateUI();
-            maybeTriggerAI();
-        }
-
-        function loadChatPosition() {
-            stopReplayTimer();
-            transpositionTable.clear();
-            liveGameTrace = [];
-            historyStack = [];
-            moveLog = [{ player: 'system', text: 'Memuat Posisi Chat: B E5, M E4 + 4 dinding' }];
-            actionMode = 'move';
-            isAIThinking = false;
-            state = {
-                blue: { r: 4, c: 4 }, // E5
-                red: { r: 5, c: 4 },  // E4
-                blueWalls: 10,
-                redWalls: 6,
-                walls: [
-                    { type: 'H', r: 2, c: 3, owner: 'red' }, // H D6-E6
-                    { type: 'H', r: 2, c: 5, owner: 'red' }, // H F6-G6
-                    { type: 'H', r: 2, c: 7, owner: 'red' }, // H H6-I6
-                    { type: 'V', r: 4, c: 4, owner: 'red' }  // V E4-E5
-                ],
-                turn: 'red',
-                winner: null
-            };
-            replayFrames = [{ state: cloneState(state), label: 'Posisi Chat (B E5, M E4 + 4 dinding)' }];
-            replayIndex = -1;
-            updateUI();
-            showToast('Posisi chat dimuat! Giliran Merah.');
             maybeTriggerAI();
         }
 
@@ -1132,7 +1516,15 @@
             document.getElementById('trainProgressBar').style.width = `${(played / totalGames) * 100}%`;
             document.getElementById('trainWeightsText').textContent =
                 `Bobot: Dist ${weights.dist.toFixed(1)} • Tempo ${weights.tempo.toFixed(1)} • Center ${weights.center.toFixed(2)} • Wall ${weights.wallScale.toFixed(2)}x`;
-            document.getElementById('tacticalMemCount').textContent = `${tacticalMemory.size.toLocaleString('id-ID')} / ${MAX_TACTICAL_MEMORY.toLocaleString('id-ID')} pola`;
+            document.getElementById('tacticalMemCount').textContent = `${tacticalMemory.size.toLocaleString('id-ID')} pola (∞)`;
+            const blEl = document.getElementById('blunderMemCount');
+            if (blEl) blEl.textContent = `${blunderMemory.size.toLocaleString('id-ID')} langkah`;
+            const wAlpha = document.getElementById('winCountAlpha');
+            const wBeta = document.getElementById('winCountBeta');
+            const wOmega = document.getElementById('winCountOmega');
+            if (wAlpha) wAlpha.textContent = aiWinStats.alpha.toLocaleString('id-ID');
+            if (wBeta) wBeta.textContent = aiWinStats.beta.toLocaleString('id-ID');
+            if (wOmega) wOmega.textContent = aiWinStats.omega.toLocaleString('id-ID');
         }
 
         function finishTrainingSession(played, totalGames, redWins, blueWins) {
@@ -1140,8 +1532,10 @@
             trainingStopRequested = false;
             transpositionTable.clear();
             const btn = document.getElementById('btnTrain1000');
+            const btnH = document.getElementById('btnHeadlessTrain');
             const badge = document.getElementById('trainStatusBadge');
             if (btn) btn.textContent = 'Latih AI (Self-Play 1000 Game)';
+            if (btnH) btnH.textContent = 'Mulai Adu Cepat AI vs AI (Tanpa Papan)';
             if (badge) {
                 badge.textContent = played >= totalGames ? 'Selesai ✓' : 'Dihentikan';
                 badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
@@ -1161,9 +1555,11 @@
             trainingStopRequested = false;
             const btn = document.getElementById('btnTrain1000');
             const badge = document.getElementById('trainStatusBadge');
-            btn.textContent = 'Hentikan Latihan';
-            badge.textContent = 'Melatih...';
-            badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 animate-pulse';
+            if (btn) btn.textContent = 'Hentikan Latihan';
+            if (badge) {
+                badge.textContent = 'Melatih...';
+                badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 animate-pulse';
+            }
 
             let played = 0;
             let redWins = 0;
@@ -1186,22 +1582,22 @@
                         winner: null
                     };
                     const trace = [];
-                    const candWeights = {
-                        dist: Math.max(8, aiWeights.dist + (Math.random() - 0.5) * 1.2),
-                        tempo: Math.max(0.5, aiWeights.tempo + (Math.random() - 0.5) * 0.6),
-                        center: Math.max(0.1, aiWeights.center + (Math.random() - 0.5) * 0.2),
-                        wallScale: Math.max(0.5, aiWeights.wallScale + (Math.random() - 0.5) * 0.2)
-                    };
-
+                    const repCounts = new Map();
                     let steps = 0;
+
                     while (!s.winner && steps < 140) {
                         const actions = generateCandidateActions(s, false, 'medium');
                         if (actions.length === 0) break;
-                        const w = s.turn === 'red' ? candWeights : aiWeights;
-                        let bestAct = actions[0];
+                        const safeActions = actions.filter(a => !isBlunderMove(s, a));
+                        const pool = (safeActions.length > 0 ? safeActions : actions).slice(0, 8);
+                        let bestAct = pool[0];
                         let bestVal = s.turn === 'red' ? -Infinity : Infinity;
-                        for (const act of actions.slice(0, 10)) {
-                            const val = evaluateBoard(applyActionToState(s, act), w) + (Math.random() - 0.5) * 0.8;
+                        for (const act of pool) {
+                            const nextS = applyActionToState(s, act);
+                            let val = evaluateBoard(nextS, aiWeights) + (Math.random() - 0.5) * 0.9;
+                            const rk = getStateKey(nextS);
+                            const rc = repCounts.get(rk) || 0;
+                            if (rc > 0) val += s.turn === 'red' ? -(rc * 5) : (rc * 5);
                             if (s.turn === 'red' ? val > bestVal : val < bestVal) {
                                 bestVal = val;
                                 bestAct = act;
@@ -1209,10 +1605,120 @@
                         }
                         trace.push({ key: getStateKey(s), player: s.turn, action: bestAct });
                         s = applyActionToState(s, bestAct);
+                        const sk = getStateKey(s);
+                        const cnt = (repCounts.get(sk) || 0) + 1;
+                        repCounts.set(sk, cnt);
+                        if (cnt >= MAX_REPEAT_RULE) {
+                            s.winner = s.turn === 'red' ? 'blue' : 'red';
+                        }
                         steps++;
                     }
 
-                    // Jika mencapai batas langkah, tentukan pemenang dari jarak terdekat
+                    if (!s.winner) {
+                        const bd = bfsPath(s.blue, 0, s.walls);
+                        const rd = bfsPath(s.red, 8, s.walls);
+                        if (rd < bd) s.winner = 'red';
+                        else if (bd < rd) s.winner = 'blue';
+                    }
+
+                    played++;
+                    if (s.winner === 'red') redWins++;
+                    else if (s.winner === 'blue') blueWins++;
+
+                    if (s.winner) {
+                        const loser = s.winner === 'red' ? 'blue' : 'red';
+                        for (const t of trace) {
+                            if (t.player === s.winner) {
+                                const ex = tacticalMemory.get(t.key);
+                                if (ex) { ex.wins += 1; ex.plays += 1; }
+                                else tacticalMemory.set(t.key, { action: t.action, wins: 1, plays: 1 });
+                            } else if (t.player === loser) {
+                                blunderMemory.add(`${t.key}|${getActionSignature(t.action)}`);
+                            }
+                        }
+                        // Mutasi bobot secara seimbang setiap kali ada pihak yang kalah (Merah maupun Biru)
+                        aiWeights.dist = Math.max(8, Math.min(20, aiWeights.dist + (Math.random() - 0.5) * 1.1));
+                        aiWeights.tempo = Math.max(0.5, Math.min(5, aiWeights.tempo + (Math.random() - 0.5) * 0.45));
+                        aiWeights.center = Math.max(0.1, Math.min(2.0, aiWeights.center + (Math.random() - 0.5) * 0.25));
+                        aiWeights.wallScale = Math.max(0.5, Math.min(2.0, aiWeights.wallScale + (Math.random() - 0.5) * 0.25));
+                    }
+                }
+                updateTrainingUI(played, totalGames, redWins, blueWins, aiWeights);
+                setTimeout(stepBatch, 16);
+            }
+            stepBatch();
+        }
+
+        function runHeadlessAIvsAI(totalGames = 500) {
+            if (isTraining) {
+                trainingStopRequested = true;
+                return;
+            }
+            isTraining = true;
+            trainingStopRequested = false;
+            const redAI = document.getElementById('headlessRedSelect')?.value || 'alpha';
+            const blueAI = document.getElementById('headlessBlueSelect')?.value || 'beta';
+            const btnH = document.getElementById('btnHeadlessTrain');
+            const badge = document.getElementById('trainStatusBadge');
+            if (btnH) btnH.textContent = 'Hentikan Adu Cepat';
+            if (badge) {
+                badge.textContent = 'Adu Cepat...';
+                badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 animate-pulse';
+            }
+
+            let played = 0;
+            let redWins = 0;
+            let blueWins = 0;
+
+            function stepBatch() {
+                if (trainingStopRequested || played >= totalGames) {
+                    finishTrainingSession(played, totalGames, redWins, blueWins);
+                    return;
+                }
+                const batchSize = 5;
+                for (let b = 0; b < batchSize && played < totalGames; b++) {
+                    let s = {
+                        blue: { r: 8, c: 4 },
+                        red: { r: 0, c: 4 },
+                        blueWalls: 10,
+                        redWalls: 10,
+                        walls: [],
+                        turn: played % 2 === 0 ? 'red' : 'blue',
+                        winner: null
+                    };
+                    const trace = [];
+                    const repCounts = new Map();
+                    let steps = 0;
+
+                    while (!s.winner && steps < 140) {
+                        const actions = generateCandidateActions(s, false, 'medium');
+                        if (actions.length === 0) break;
+                        const safeActions = actions.filter(a => !isBlunderMove(s, a));
+                        const pool = (safeActions.length > 0 ? safeActions : actions).slice(0, 8);
+                        let bestAct = pool[0];
+                        let bestVal = s.turn === 'red' ? -Infinity : Infinity;
+                        for (const act of pool) {
+                            const nextS = applyActionToState(s, act);
+                            let val = evaluateBoard(nextS, aiWeights) + (Math.random() - 0.5) * 0.9;
+                            const rk = getStateKey(nextS);
+                            const rc = repCounts.get(rk) || 0;
+                            if (rc > 0) val += s.turn === 'red' ? -(rc * 5) : (rc * 5);
+                            if (s.turn === 'red' ? val > bestVal : val < bestVal) {
+                                bestVal = val;
+                                bestAct = act;
+                            }
+                        }
+                        trace.push({ key: getStateKey(s), player: s.turn, action: bestAct });
+                        s = applyActionToState(s, bestAct);
+                        const sk = getStateKey(s);
+                        const cnt = (repCounts.get(sk) || 0) + 1;
+                        repCounts.set(sk, cnt);
+                        if (cnt >= MAX_REPEAT_RULE) {
+                            s.winner = s.turn === 'red' ? 'blue' : 'red';
+                        }
+                        steps++;
+                    }
+
                     if (!s.winner) {
                         const bd = bfsPath(s.blue, 0, s.walls);
                         const rd = bfsPath(s.red, 8, s.walls);
@@ -1223,21 +1729,28 @@
                     played++;
                     if (s.winner === 'red') {
                         redWins++;
-                        aiWeights.dist = aiWeights.dist * 0.9 + candWeights.dist * 0.1;
-                        aiWeights.tempo = aiWeights.tempo * 0.9 + candWeights.tempo * 0.1;
-                        aiWeights.center = aiWeights.center * 0.9 + candWeights.center * 0.1;
-                        aiWeights.wallScale = aiWeights.wallScale * 0.9 + candWeights.wallScale * 0.1;
+                        if (aiWinStats[redAI] !== undefined) aiWinStats[redAI]++;
                     } else if (s.winner === 'blue') {
                         blueWins++;
+                        if (aiWinStats[blueAI] !== undefined) aiWinStats[blueAI]++;
                     }
+
                     if (s.winner) {
+                        const loser = s.winner === 'red' ? 'blue' : 'red';
                         for (const t of trace) {
                             if (t.player === s.winner) {
                                 const ex = tacticalMemory.get(t.key);
                                 if (ex) { ex.wins += 1; ex.plays += 1; }
                                 else tacticalMemory.set(t.key, { action: t.action, wins: 1, plays: 1 });
+                            } else if (t.player === loser) {
+                                blunderMemory.add(`${t.key}|${getActionSignature(t.action)}`);
                             }
                         }
+                        // Mutasi bobot secara seimbang untuk pihak mana pun yang kalah (Merah maupun Biru)
+                        aiWeights.dist = Math.max(8, Math.min(20, aiWeights.dist + (Math.random() - 0.5) * 1.2));
+                        aiWeights.tempo = Math.max(0.5, Math.min(5, aiWeights.tempo + (Math.random() - 0.5) * 0.5));
+                        aiWeights.center = Math.max(0.1, Math.min(2.0, aiWeights.center + (Math.random() - 0.5) * 0.25));
+                        aiWeights.wallScale = Math.max(0.5, Math.min(2.0, aiWeights.wallScale + (Math.random() - 0.5) * 0.25));
                     }
                 }
                 updateTrainingUI(played, totalGames, redWins, blueWins, aiWeights);
@@ -1251,8 +1764,8 @@
         document.getElementById('modeWallH').addEventListener('click', () => setActionMode('H'));
         document.getElementById('modeWallV').addEventListener('click', () => setActionMode('V'));
         document.getElementById('btnReset').addEventListener('click', resetGame);
-        document.getElementById('btnLoadChat').addEventListener('click', loadChatPosition);
         document.getElementById('btnTrain1000').addEventListener('click', () => runSelfPlayTraining(1000));
+        document.getElementById('btnHeadlessTrain').addEventListener('click', () => runHeadlessAIvsAI(500));
         document.getElementById('btnUndo').addEventListener('click', () => {
             if (historyStack.length === 0 || isAIThinking) return;
             exitReplayMode();
@@ -1308,7 +1821,40 @@
         });
         document.getElementById('gameModeSelect').addEventListener('change', (e) => {
             gameMode = e.target.value;
+            if (gameMode !== 'ai_vs_ai') {
+                aiLoopEnabled = false;
+                const toggle = document.getElementById('aiLoopToggle');
+                if (toggle) toggle.checked = false;
+            }
             resetGame();
+        });
+        document.getElementById('aiOpponentSelect').addEventListener('change', (e) => {
+            aiOpponent = e.target.value;
+            resetGame();
+            showToast(`Lawan diganti ke: ${e.target.options[e.target.selectedIndex].text}`);
+        });
+        document.getElementById('aiRedSelect').addEventListener('change', (e) => {
+            aiRedType = e.target.value;
+            resetGame();
+            showToast(`AI Merah (Kiri) diganti ke: ${e.target.options[e.target.selectedIndex].text}`);
+        });
+        document.getElementById('aiBlueSelect').addEventListener('change', (e) => {
+            aiBlueType = e.target.value;
+            resetGame();
+            showToast(`AI Biru (Kanan) diganti ke: ${e.target.options[e.target.selectedIndex].text}`);
+        });
+        document.getElementById('aiLoopToggle').addEventListener('change', (e) => {
+            aiLoopEnabled = e.target.checked;
+            if (aiLoopEnabled) {
+                showToast('Loop AI vs AI aktif — game akan terus berulang sampai kamu matikan.');
+                if (state.winner && gameMode === 'ai_vs_ai') {
+                    aiLoopCount++;
+                    resetGame(true);
+                }
+            } else {
+                clearTimeout(aiLoopTimer);
+                showToast('Loop AI vs AI dihentikan.');
+            }
         });
         document.getElementById('aiDifficultySelect').addEventListener('change', (e) => {
             aiDifficulty = e.target.value;
